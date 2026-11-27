@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Sổ Công Tác">
+    <title>Sổ Công Tác &amp; Lịch Trực Đêm - Khu Tâm Thần Nặng</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #eef2f6;
+            color: #0f172a;
+            margin: 0;
+            padding: 0 0 190px 0;
+        }
+        .header-card {
+            background: linear-gradient(180deg, #0b132b 0%, #141e3c 100%);
+            color: #ffffff;
+        }
+        .paper-form {
+            font-family: 'Times New Roman', 'Noto Serif', Georgia, serif;
+            background: #ffffff;
+            color: #000000;
+        }
+        .dotted-line {
+            border: none;
+            border-bottom: 1px dotted #334155;
+            background: transparent;
+            outline: none;
+            padding: 1px 4px;
+            font-family: inherit;
+            color: #0f172a;
+        }
+        .dotted-line:focus:not([readonly]) {
+            border-bottom: 1.5px solid #2563eb;
+            background-color: #f8fafc;
+        }
+        .dotted-line[readonly] { cursor: default; }
+        body:not(.is-bdh) .blank-task-label::placeholder { color: transparent !important; }
+
+        /* Ô phân công khi BĐH thao tác */
+        body.is-bdh .assign-cell { cursor: pointer; transition: background-color 0.15s ease; }
+        body.is-bdh .assign-cell:hover { background-color: #eff6ff; }
+        body.is-bdh .assign-cell.slot-selected {
+            background-color: #dbeafe !important;
+            outline: 2px solid #2563eb;
+            outline-offset: -1px;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+        }
+
+        /* Con dấu điện tử BĐH & BGĐ */
+        .stamp-bdh {
+            border: 2px solid #059669;
+            color: #047857;
+            background-color: rgba(209, 250, 229, 0.3);
+            transform: rotate(-2deg);
+            font-family: 'Inter', sans-serif;
+        }
+        .stamp-bgd {
+            border: 2px solid #dc2626;
+            color: #b91c1c;
+            background-color: rgba(254, 226, 226, 0.3);
+            transform: rotate(-3deg);
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Modal hiển thị chuẩn bằng display:flex/none thuần túy */
+        .native-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            background-color: rgba(15, 23, 42, 0.72);
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+        }
+        .native-modal.is-open { display: flex !important; }
+
+        /* Thanh cuộn gọn */
+        .slim-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .slim-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+
+        /* In chuẩn khổ A4 */
+        @media print {
+            @page { size: A4 portrait; margin: 10mm 12mm; }
+            body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+            .no-print { display: none !important; }
+            .paper-wrapper {
+                box-shadow: none !important;
+                border: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+            .paper-form { font-size: 13pt !important; line-height: 1.35 !important; }
+            .dotted-line { border-bottom: 1px dotted #000 !important; color: #000 !important; }
+            .dotted-line::placeholder { color: transparent !important; }
+            .assign-cell.slot-selected { outline: none !important; background: transparent !important; box-shadow: none !important; }
+            table.night-grid th, table.night-grid td { border: 1px solid #000 !important; padding: 5px 8px !important; }
+            .stamp-bdh, .stamp-bgd { background: transparent !important; }
+        }
+    </style>
+</head>
+<body class="is-member">
+
+    <!-- ==================== KHỐI ĐIỀU KHIỂN TRÊN CÙNG ==================== -->
+    <div class="no-print" style="max-width: 680px; margin: 0 auto; padding: 10px 10px 0 10px;">
+        <header class="header-card" style="border-radius: 18px; box-shadow: 0 10px 25px rgba(15,23,42,0.18); border: 1px solid #1e293b; overflow: hidden;">
+            <div style="padding: 14px;">
+                <!-- Hàng 1: Logo + Tiêu đề + Tiện ích nhanh -->
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px;">
+                    <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                        <div style="width: 40px; height: 40px; border-radius: 12px; background: #2563eb; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <i class="fa-solid fa-book" style="color: #fff; font-size: 17px;"></i>
+                        </div>
+                        <div style="min-width: 0;">
+                            <div style="font-size: 15px; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase; line-height: 1.2;">
+                                SỔ CÔNG TÁC &amp; LỊCH TRỰC
+                            </div>
+                            <div style="font-size: 11px; color: #cbd5e1; margin-top: 2px;">
+                                TT BTXH Bình Đức • Khu Tâm Thần Nặng
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                        <button type="button" onclick="openModal('sheetModal')" title="Đồng bộ Google Sheet"
+                                style="background: #047857; color: #fff; border: 1px solid #10b981; border-radius: 9px; padding: 6px 9px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                            <i class="fa-solid fa-table"></i>
+                            <span>Sheet</span>
+                        </button>
+                        <button type="button" onclick="openHistoryDialog()" title="Lịch sử các ngày trước"
+                                style="background: #1e293b; color: #fcd34d; border: 1px solid #334155; border-radius: 9px; padding: 6px 9px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                            <span>Lịch sử</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hàng 2: Bộ chọn ngày (< ngày 27 thg 11, 2026 >) + Hôm nay + In / PDF -->
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+                    <div style="flex: 1; display: flex; align-items: center; justify-content: space-between; background: rgba(15,23,42,0.85); border: 1px solid #334155; border-radius: 12px; padding: 3px 6px;">
+                        <button type="button" onclick="shiftDate(-1)" title="Ngày hôm trước"
+                                style="width: 32px; height: 32px; border: none; background: transparent; color: #cbd5e1; border-radius: 8px; cursor: pointer; font-size: 13px;">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <div style="position: relative; flex: 1; text-align: center; cursor: pointer;">
+                            <span id="headerDateLabel" style="font-size: 13px; font-weight: 700; color: #fff;">ngày 27 thg 11, 2026</span>
+                            <div id="liveClockLabel" style="font-size: 10px; color: #94a3b8; margin-top: 1px;">Thực tế: --:--:--</div>
+                            <input type="date" id="nativeDateInput" onchange="selectDateISO(this.value)"
+                                   style="position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer;">
+                        </div>
+                        <button type="button" onclick="shiftDate(1)" title="Ngày hôm sau"
+                                style="width: 32px; height: 32px; border: none; background: transparent; color: #cbd5e1; border-radius: 8px; cursor: pointer; font-size: 13px;">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+
+                    <button type="button" id="btnToday" onclick="goToday()"
+                            style="display: none; background: #065f46; color: #a7f3d0; border: 1px solid #10b981; border-radius: 11px; padding: 9px 10px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                        Hôm nay
+                    </button>
+
+                    <button type="button" onclick="window.print()"
+                            style="background: #2563eb; color: #fff; border: none; border-radius: 11px; padding: 10px 13px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; box-shadow: 0 2px 8px rgba(37,99,235,0.4);">
+                        <i class="fa-solid fa-print"></i>
+                        <span>In / PDF</span>
+                    </button>
+                </div>
+
+                <!-- Hàng 3: 3 Nút Chuyển Vai Trò (Hoạt động tức thì bằng JS thuần) -->
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; background: #090f22; border: 1px solid #1e293b; border-radius: 12px; padding: 4px;">
+                    <button type="button" id="roleTab_member" onclick="activateRole('member')"
+                            style="border: none; border-radius: 9px; padding: 9px 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; background: #10b981; color: #ffffff;">
+                        <i class="fa-solid fa-eye"></i>
+                        <span>Thành viên (Xem)</span>
+                    </button>
+                    <button type="button" id="roleTab_bdh" onclick="handleRoleClick('bdh')"
+                            style="border: none; border-radius: 9px; padding: 9px 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; background: transparent; color: #cbd5e1;">
+                        <i class="fa-solid fa-user-pen"></i>
+                        <span>BĐH (Phân công &amp; Ký)</span>
+                    </button>
+                    <button type="button" id="roleTab_bgd" onclick="handleRoleClick('bgd')"
+                            style="border: none; border-radius: 9px; padding: 9px 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; background: transparent; color: #cbd5e1;">
+                        <i class="fa-solid fa-stamp"></i>
+                        <span>BGĐ (Ký duyệt)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Hàng 4: 2 Tab Sổ Công Tác / Lịch Trực Đêm -->
+            <div style="background: rgba(6, 10, 24, 0.85); border-top: 1px solid #1e293b; padding: 8px 14px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <button type="button" id="bookTab_1" onclick="switchBookTab(1)"
+                            style="border: none; border-radius: 9px; padding: 8px 10px; font-size: 12.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; background: #ffffff; color: #0f172a;">
+                        <i class="fa-solid fa-clipboard-list" style="color: #2563eb;"></i>
+                        <span>1. Sổ Công Tác Ngày</span>
+                    </button>
+                    <button type="button" id="bookTab_2" onclick="switchBookTab(2)"
+                            style="border: none; border-radius: 9px; padding: 8px 10px; font-size: 12.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; background: transparent; color: #cbd5e1;">
+                        <i class="fa-solid fa-moon" style="color: #fbbf24;"></i>
+                        <span>2. Lịch Trực Đêm</span>
+                    </button>
+                </div>
+
+                <!-- Thanh tiện ích mở rộng chỉ hiện khi BĐH đăng nhập -->
+                <div id="bdhExtraBar" style="display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #1e293b;">
+                    <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+                        <button type="button" onclick="copyFromYesterday()" style="background: #f59e0b; color: #0f172a; border: none; border-radius: 7px; padding: 5px 9px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                            <i class="fa-solid fa-copy"></i> Chép hôm qua
+                        </button>
+                        <button type="button" id="btnAutoNight" onclick="autoAssignNightShifts()" style="display: none; background: #4f46e5; color: #fff; border: none; border-radius: 7px; padding: 5px 9px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Tự chia trực đêm
+                        </button>
+                        <button type="button" onclick="openStaffListModal()" style="background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 7px; padding: 5px 9px; font-size: 11px; font-weight: 600; cursor: pointer;">
+                            <i class="fa-solid fa-users"></i> DS 23 NV
+                        </button>
+                        <button type="button" onclick="openPinSetupModal()" style="background: #1e293b; color: #fcd34d; border: 1px solid #334155; border-radius: 7px; padding: 5px 9px; font-size: 11px; font-weight: 600; cursor: pointer;">
+                            <i class="fa-solid fa-key"></i> Đổi PIN
+                        </button>
+                    </div>
+                    <button type="button" onclick="clearActiveBookPage()" style="background: rgba(225,29,72,0.18); color: #fda4af; border: 1px solid rgba(225,29,72,0.4); border-radius: 7px; padding: 5px 9px; font-size: 11px; font-weight: 600; cursor: pointer;">
+                        <i class="fa-solid fa-eraser"></i> Xóa trang
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ==================== BANNER TRẠNG THÁI XANH BẠC HÀ ==================== -->
+        <section id="mintBanner" style="margin-top: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 16px; padding: 12px 14px; color: #064e3b;">
+            <div style="display: flex; align-items: flex-start; gap: 9px;">
+                <i id="mintBannerIcon" class="fa-solid fa-eye" style="color: #059669; font-size: 14px; margin-top: 3px;"></i>
+                <div id="mintBannerText" style="font-size: 12.5px; line-height: 1.45;">
+                    <strong>Chế độ Thành viên (Chỉ xem):</strong> Xem phân công công việc ngày &amp; lịch trực đêm. Toàn bộ ô nhập liệu đã được khóa bảo vệ.
+                </div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px;">
+                <button type="button" id="btnPickMember" onclick="openMemberPicker()"
+                        style="background: #059669; color: #fff; border: none; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                    <i class="fa-solid fa-user-check"></i>
+                    <span id="memberLabelBadge">Chọn tên NV ký ca đêm</span>
+                </button>
+                <div style="display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 11px; font-weight: 700;">
+                    <span id="badgeBdhStatus" style="padding: 4px 9px; border-radius: 8px; background: #e2e8f0; color: #475569;">
+                        <i class="fa-regular fa-clock"></i> BĐH chưa ký
+                    </span>
+                    <span id="badgeBgdStatus" style="padding: 4px 9px; border-radius: 8px; background: #e2e8f0; color: #475569;">
+                        <i class="fa-regular fa-clock"></i> BGĐ chưa duyệt
+                    </span>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ==================== NỘI DUNG BIỂU MẪU GIẤY CHÍNH ==================== -->
+    <main style="max-width: 680px; margin: 10px auto 0 auto; padding: 0 10px;">
+
+        <!-- TAB 1: SỔ CÔNG TÁC NGÀY -->
+        <article id="sheetPage1" class="paper-wrapper" style="background: #ffffff; border-radius: 18px; border: 1px solid #e2e8f0; box-shadow: 0 2px 10px rgba(15,23,42,0.04); padding: 22px 20px;">
+            <div class="paper-form">
+                <div style="text-align: center;">
+                    <div style="font-weight: 700; font-size: 15px; text-transform: uppercase;">
+                        TRUNG TÂM BẢO TRỢ XÃ HỘI BÌNH ĐỨC
+                    </div>
+                    <div style="font-weight: 700; font-size: 15px; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; margin-top: 2px;">
+                        KHU TÂM THẦN NẶNG
+                    </div>
+                </div>
+
+                <div style="text-align: right; font-style: italic; font-size: 14px; margin-top: 12px;">
+                    Phú Nghĩa, ngày <input type="text" id="inpT1Day" class="dotted-line bdh-field" style="width: 30px; text-align: center; font-weight: 700;" readonly>
+                    tháng <input type="text" id="inpT1Month" class="dotted-line bdh-field" style="width: 30px; text-align: center; font-weight: 700;" readonly>
+                    năm <input type="text" id="inpT1Year" class="dotted-line bdh-field" style="width: 48px; text-align: center; font-weight: 700;" readonly>
+                </div>
+
+                <!-- Quân số nhân viên & bệnh nhân -->
+                <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 7px; font-size: 15px;">
+                    <div style="display: flex; align-items: baseline; gap: 8px;">
+                        <span style="white-space: nowrap;">Tổng số nhân viên:</span>
+                        <input type="text" id="inpTotalStaff" oninput="updateStaffMath()" value="25" class="dotted-line bdh-field" style="flex: 1; text-align: center; font-weight: 700;" readonly>
+                    </div>
+                    <div style="display: flex; align-items: baseline; gap: 8px;">
+                        <span style="white-space: nowrap;">Đi phép:</span>
+                        <input type="text" id="inpLeaveStaff" oninput="updateStaffMath()" value="0" placeholder="..." class="dotted-line bdh-field" style="flex: 1; text-align: center; font-weight: 600;" readonly>
+                    </div>
+                    <div style="display: flex; align-items: baseline; gap: 8px;">
+                        <span style="white-space: nowrap;">Hiện công tác:</span>
+                        <input type="text" id="inpPresentStaff" value="25" class="dotted-line bdh-field" style="flex: 1; text-align: center; font-weight: 700;" readonly>
+                    </div>
+
+                    <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 4px;">
+                        <span style="white-space: nowrap;">Tổng số bệnh nhân:</span>
+                        <input type="text" id="inpTotalPatient" oninput="updatePatientMath()" value="257" class="dotted-line bdh-field" style="flex: 1; text-align: center; font-weight: 700;" readonly>
+                    </div>
+                    <div style="display: flex; align-items: baseline; gap: 8px;">
+                        <span style="white-space: nowrap;">Hiện diện:</span>
+                        <input type="text" id="inpPresentPatient" value="257" class="dotted-line bdh-field" style="flex: 1; text-align: center; font-weight: 700;" readonly>
+                    </div>
+                    <div style="display: flex; align-items: baseline; gap: 8px;">
+                        <span style="white-space: nowrap;">Chuyển Trạm y tế:</span>
+                        <input type="text" id="inpClinicPatient" oninput="updatePatientMath()" value="0" placeholder="..." class="dotted-line bdh-field" style="flex: 1; text-align: center; font-weight: 600;" readonly>
+                    </div>
+
+                    <!-- Trực BĐH -->
+                    <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                        <span style="white-space: nowrap;">Trực BĐH:</span>
+                        <div id="cell_t1_bdh" onclick="selectAssignCell('t1_bdh', 'Trực BĐH')" class="assign-cell"
+                             style="flex: 1; min-height: 28px; border-bottom: 1px dotted #334155; padding: 2px 6px; font-weight: 700; color: #1e3a8a; display: flex; align-items: center; justify-content: space-between;">
+                            <span class="cell-val"></span>
+                            <button type="button" onclick="clearAssignCell(event, 't1_bdh')" class="bdh-x-btn no-print" style="display: none; border: none; background: transparent; color: #94a3b8; cursor: pointer;">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <h2 style="text-align: center; font-weight: 700; font-size: 16px; text-transform: uppercase; margin: 20px 0 12px 0; letter-spacing: 0.4px;">
+                    CÔNG VIỆC THỰC HIỆN TRONG NGÀY
+                </h2>
+
+                <!-- 14 đầu việc (1-9 cố định, 10-14 để trống tên công việc) -->
+                <div id="dailyWorkList" style="display: flex; flex-direction: column; gap: 7px; font-size: 15px;"></div>
+
+                <!-- Lưu ý -->
+                <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 12px; font-size: 15px;">
+                    <span style="white-space: nowrap;">Lưu ý:</span>
+                    <input type="text" id="inpT1Note" class="dotted-line bdh-field" style="flex: 1;" readonly>
+                </div>
+
+                <!-- Ký duyệt BGĐ & Ký xác nhận BĐH Khu -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; text-align: center; font-size: 14.5px;">
+                    <div style="display: flex; flex-direction: column; align-items: center;">
+                        <div style="font-weight: 700; text-transform: uppercase;">BGĐ DUYỆT</div>
+                        <div id="stampBoxBgd1" style="min-height: 78px; display: flex; align-items: center; justify-content: center; margin: 4px 0; width: 100%;"></div>
+                        <button type="button" onclick="openApproveModal('bgd')" class="btn-sign-bgd no-print"
+                                style="display: none; background: #dc2626; color: #fff; border: none; border-radius: 9px; padding: 8px 13px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer;">
+                            <i class="fa-solid fa-stamp"></i> BGĐ Ký duyệt
+                        </button>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; align-items: center;">
+                        <div style="font-weight: 700; text-transform: uppercase;">BĐH KHU</div>
+                        <div id="stampBoxBdh1" style="min-height: 78px; display: flex; align-items: center; justify-content: center; margin: 4px 0; width: 100%;"></div>
+                        <button type="button" onclick="openApproveModal('bdh')" class="btn-sign-bdh no-print"
+                                style="display: none; background: #2563eb; color: #fff; border: none; border-radius: 9px; padding: 8px 13px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer;">
+                            <i class="fa-solid fa-signature"></i> BĐH Ký xác nhận
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- TAB 2: LỊCH TRỰC ĐÊM KHU TÂM THẦN NẶNG -->
+        <article id="sheetPage2" class="paper-wrapper" style="display: none; background: #ffffff; border-radius: 18px; border: 1px solid #e2e8f0; box-shadow: 0 2px 10px rgba(15,23,42,0.04); padding: 22px 16px;">
+            <div class="paper-form">
+                <h2 style="text-align: center; font-weight: 700; font-size: 17px; text-transform: uppercase; margin: 0 0 12px 0; letter-spacing: 0.4px;">
+                    LỊCH TRỰC ĐÊM KHU TÂM THẦN NẶNG
+                </h2>
+
+                <!-- Bảng 5 cột chuẩn: STT | Ca trực | Họ và Tên | Ký Nhận | Ký Giao (Đã bỏ cột diễn biến) -->
+                <div style="overflow-x: auto;">
+                    <table class="night-grid" style="width: 100%; border-collapse: collapse; border: 1px solid #1e293b; font-size: 14px;">
+                        <thead>
+                            <tr style="background: #f1f5f9; font-weight: 700; text-align: center;">
+                                <th style="border: 1px solid #1e293b; padding: 7px 4px; width: 42px;">STT</th>
+                                <th style="border: 1px solid #1e293b; padding: 7px 6px; width: 105px;">Ca trực</th>
+                                <th style="border: 1px solid #1e293b; padding: 7px 8px;">Họ và Tên</th>
+                                <th style="border: 1px solid #1e293b; padding: 7px 6px; width: 92px;">Ký Nhận</th>
+                                <th style="border: 1px solid #1e293b; padding: 7px 6px; width: 92px;">Ký Giao</th>
+                            </tr>
+                        </thead>
+                        <tbody id="nightShiftRows"></tbody>
+                    </table>
+                </div>
+
+                <!-- Phân công phụ trợ & Nghỉ trực -->
+                <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 9px; font-size: 14px;">
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                        <div style="display: flex; align-items: center; flex: 1; min-width: 130px;">
+                            <span style="font-weight: 700; white-space: nowrap; margin-right: 4px;">BĐH:</span>
+                            <div id="cell_t2_bdh" onclick="selectAssignCell('t2_bdh', 'Trực đêm - BĐH')" class="assign-cell" style="flex: 1; min-height: 24px; border-bottom: 1px dotted #334155; padding: 0 4px; font-weight: 700; color: #1e3a8a;"><span class="cell-val"></span></div>
+                        </div>
+                        <div style="display: flex; align-items: center; flex: 1; min-width: 135px;">
+                            <span style="font-weight: 700; white-space: nowrap; margin-right: 4px;">Trực cổng:</span>
+                            <div id="cell_t2_gate" onclick="selectAssignCell('t2_gate', 'Trực cổng')" class="assign-cell" style="flex: 1; min-height: 24px; border-bottom: 1px dotted #334155; padding: 0 4px; font-weight: 700; color: #1e3a8a;"><span class="cell-val"></span></div>
+                        </div>
+                        <div style="display: flex; align-items: center; flex: 1; min-width: 170px;">
+                            <span style="font-weight: 700; white-space: nowrap; margin-right: 4px;">Trực trưa: A</span>
+                            <div id="cell_t2_noonA" onclick="selectAssignCell('t2_noonA', 'Trực trưa A')" class="assign-cell" style="flex: 1; min-height: 24px; border-bottom: 1px dotted #334155; padding: 0 4px; font-weight: 700; color: #1e3a8a; text-align: center;"><span class="cell-val"></span></div>
+                            <span style="font-weight: 700; margin: 0 4px;">B</span>
+                            <div id="cell_t2_noonB" onclick="selectAssignCell('t2_noonB', 'Trực trưa B')" class="assign-cell" style="flex: 1; min-height: 24px; border-bottom: 1px dotted #334155; padding: 0 4px; font-weight: 700; color: #1e3a8a; text-align: center;"><span class="cell-val"></span></div>
+                        </div>
+                        <div style="display: flex; align-items: center; flex: 1; min-width: 180px;">
+                            <span style="font-weight: 700; white-space: nowrap; margin-right: 4px;">Trực nhà ăn: A</span>
+                            <div id="cell_t2_kitchenA" onclick="selectAssignCell('t2_kitchenA', 'Trực nhà ăn A')" class="assign-cell" style="flex: 1; min-height: 24px; border-bottom: 1px dotted #334155; padding: 0 4px; font-weight: 700; color: #1e3a8a; text-align: center;"><span class="cell-val"></span></div>
+                            <span style="font-weight: 700; margin: 0 4px;">B</span>
+                            <div id="cell_t2_kitchenB" onclick="selectAssignCell('t2_kitchenB', 'Trực nhà ăn B')" class="assign-cell" style="flex: 1; min-height: 24px; border-bottom: 1px dotted #334155; padding: 0 4px; font-weight: 700; color: #1e3a8a; text-align: center;"><span class="cell-val"></span></div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
+                        <span style="font-weight: 700; white-space: nowrap;">Trực Phòng 1:</span>
+                        <div id="cell_t2_r1" onclick="selectAssignCell('t2_r1', 'Trực Phòng 1')" class="assign-cell" style="flex: 1; min-width: 72px; min-height: 24px; border-bottom: 1px dotted #334155; padding: 0 4px; font-weight: 700; color: #1e3a8a; text-align: center;"><span class="cell-val"></span></div>
+                        <span style="font-weight: 700; white-space: nowrap;">Phòng 2:</span>
+                        <div id="cell_t2_r2" onclick="selectAssignCell('t2_r2', 'Trực Phòng 2')" class="assign-cell" style="flex: 1; min-width: 72px; min-height: 24px; border-bottom: 1px dotted #334155; padding: 0 4px; font-weight: 700; color: #1e3a8a; text-align: center;"><span class="cell-val"></span></div>
+                        <span style="font-weight: 700; white-space: nowrap;">Phòng 3:</span>
+                        <div id="cell_t2_r3" onclick="selectAssignCell('t2_r3', 'Trực Phòng 3')" class="assign-cell" style="flex: 1; min-width: 72px; min-height: 24px; border-bottom: 1px dotted #334155; padding: 0 4px; font-weight: 700; color: #1e3a8a; text-align: center;"><span class="cell-val"></span></div>
+                        <span style="font-weight: 700; white-space: nowrap;">Phòng 4:</span>
+                        <div id="cell_t2_r4" onclick="selectAssignCell('t2_r4', 'Trực Phòng 4')" class="assign-cell" style="flex: 1; min-width: 72px; min-height: 24px; border-bottom: 1px dotted #334155; padding: 0 4px; font-weight: 700; color: #1e3a8a; text-align: center;"><span class="cell-val"></span></div>
+                        <span style="font-weight: 700; white-space: nowrap;">Phòng 5:</span>
+                        <div id="cell_t2_r5" onclick="selectAssignCell('t2_r5', 'Trực Phòng 5')" class="assign-cell" style="flex: 1; min-width: 72px; min-height: 24px; border-bottom: 1px dotted #334155; padding: 0 4px; font-weight: 700; color: #1e3a8a; text-align: center;"><span class="cell-val"></span></div>
+                    </div>
+
+                    <!-- Nghỉ trực ngay dưới Phòng 5 -->
+                    <div style="display: flex; align-items: center;">
+                        <span style="font-weight: 700; white-space: nowrap; margin-right: 6px;">Nghỉ trực:</span>
+                        <div id="cell_t2_offDuty" onclick="selectAssignCell('t2_offDuty', 'Nghỉ trực')" class="assign-cell"
+                             style="flex: 1; min-height: 24px; border-bottom: 1px dotted #334155; padding: 0 4px; font-weight: 700; color: #1e3a8a; display: flex; align-items: center; justify-content: space-between;">
+                            <span class="cell-val"></span>
+                            <button type="button" onclick="clearAssignCell(event, 't2_offDuty')" class="bdh-x-btn no-print" style="display: none; border: none; background: transparent; color: #94a3b8; cursor: pointer;">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 14px; font-size: 13.5px; line-height: 1.5;">
+                    <div>Nhân viên trực đêm ký giao, ký nhận, thường xuyên kiểm tra, theo dõi đối tượng trong phòng.</div>
+                    <div>21 giờ cuối tắt điện và 06 giờ báo thức toàn đơn vị.</div>
+                </div>
+
+                <!-- Ký duyệt cuối Lịch trực đêm -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; text-align: center; font-size: 14px;">
+                    <div style="padding-top: 20px; display: flex; flex-direction: column; align-items: center;">
+                        <div style="font-weight: 700;">Giám Đốc</div>
+                        <div id="stampBoxBgd2" style="min-height: 78px; display: flex; align-items: center; justify-content: center; margin: 4px 0; width: 100%;"></div>
+                        <button type="button" onclick="openApproveModal('bgd')" class="btn-sign-bgd no-print"
+                                style="display: none; background: #dc2626; color: #fff; border: none; border-radius: 9px; padding: 8px 13px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer;">
+                            <i class="fa-solid fa-stamp"></i> Giám Đốc Ký duyệt
+                        </button>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; align-items: center;">
+                        <div style="font-style: italic;">
+                            Phú Nghĩa, ngày <input type="text" id="inpT2Day" class="dotted-line bdh-field" style="width: 26px; text-align: center; font-weight: 700;" readonly>
+                            tháng <input type="text" id="inpT2Month" class="dotted-line bdh-field" style="width: 26px; text-align: center; font-weight: 700;" readonly>
+                            năm <input type="text" id="inpT2Year" class="dotted-line bdh-field" style="width: 44px; text-align: center; font-weight: 700;" readonly>
+                        </div>
+                        <div style="font-weight: 700; margin-top: 2px;">Ban Điều Hành Khu</div>
+                        <div id="stampBoxBdh2" style="min-height: 78px; display: flex; align-items: center; justify-content: center; margin: 4px 0; width: 100%;"></div>
+                        <button type="button" onclick="openApproveModal('bdh')" class="btn-sign-bdh no-print"
+                                style="display: none; background: #2563eb; color: #fff; border: none; border-radius: 9px; padding: 8px 13px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer;">
+                            <i class="fa-solid fa-signature"></i> BĐH Ký xác nhận
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <!-- ==================== KHAY CHỌN NHANH 23 NHÂN SỰ (CHỈ HIỆN KHI BĐH ĐANG BẬT) ==================== -->
+    <div id="bdhBottomDock" class="no-print" style="display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 9000; background: #ffffff; border-top: 2px solid #2563eb; box-shadow: 0 -6px 24px rgba(15,23,42,0.16);">
+        <div style="max-width: 680px; margin: 0 auto; padding: 8px 12px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid #f1f5f9;">
+                <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; min-width: 0;">
+                    <span style="background: #2563eb; color: #fff; font-weight: 700; padding: 2px 7px; border-radius: 6px; flex-shrink: 0;">ĐANG CHỌN</span>
+                    <span id="dockSlotTitle" style="font-weight: 700; color: #1e3a8a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Chạm vào một ô trên sổ</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
+                    <button type="button" onclick="clearCurrentFocusedCell()" style="background: #f1f5f9; color: #334155; border: none; border-radius: 7px; padding: 5px 9px; font-size: 11px; font-weight: 700; cursor: pointer;">Xóa ô</button>
+                    <button type="button" onclick="moveNextAssignCell()" style="background: #dbeafe; color: #1e40af; border: none; border-radius: 7px; padding: 5px 9px; font-size: 11px; font-weight: 700; cursor: pointer;">Ô tiếp →</button>
+                </div>
+            </div>
+            <div id="staffChipBar" class="slim-scroll" style="display: flex; flex-wrap: wrap; gap: 5px; max-height: 112px; overflow-y: auto; padding-bottom: 2px;"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 1: ĐĂNG NHẬP BĐH / BGĐ ==================== -->
+    <div id="roleAuthModal" class="native-modal no-print" onclick="if(event.target===this) closeModal('roleAuthModal')">
+        <div style="background: #fff; border-radius: 18px; width: 100%; max-width: 380px; overflow: hidden; box-shadow: 0 20px 45px rgba(0,0,0,0.35);">
+            <div id="roleAuthHeader" style="background: #1d4ed8; color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;">
+                <strong id="roleAuthTitle" style="font-size: 15px;">Quyền Ban Điều Hành (BĐH)</strong>
+                <button type="button" onclick="closeModal('roleAuthModal')" style="background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer; padding: 2px 6px;">✕</button>
+            </div>
+            <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+                <p id="roleAuthDesc" style="margin: 0; font-size: 12.5px; color: #475569; line-height: 1.45;"></p>
+
+                <!-- Nút vào nhanh 1 chạm -->
+                <button type="button" id="btnInstantRoleEnter" onclick="confirmRoleUnlock()"
+                        style="width: 100%; background: #059669; color: #fff; border: none; border-radius: 12px; padding: 13px 12px; font-size: 13.5px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px rgba(5,150,105,0.3);">
+                    ⚡ VÀO NGAY (1 CHẠM - KHÔNG CẦN PIN)
+                </button>
+
+                <!-- Chọn nhanh cán bộ BĐH / BGĐ từ danh mục Google Sheet -->
+                <div>
+                    <div style="font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 6px;">Hoặc chạm tên cán bộ để vào ngay:</div>
+                    <div id="officerQuickButtons" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+                </div>
+
+                <!-- Nhập mã PIN tùy chọn -->
+                <div style="border-top: 1px solid #e2e8f0; padding-top: 10px;">
+                    <div style="display: flex; gap: 8px;">
+                        <input type="tel" inputmode="numeric" maxlength="8" id="pinEntryInput" placeholder="Hoặc nhập PIN..."
+                               onkeydown="if(event.key==='Enter') submitRolePin()"
+                               style="flex: 1; border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 12px; font-size: 14px; font-weight: 700; text-align: center; outline: none;">
+                        <button type="button" onclick="submitRolePin()"
+                                style="background: #1e293b; color: #fff; border: none; border-radius: 10px; padding: 9px 14px; font-size: 12px; font-weight: 700; cursor: pointer;">
+                            Xác nhận PIN
+                        </button>
+                    </div>
+                    <div id="pinHintLabel" style="font-size: 11px; color: #64748b; text-align: center; margin-top: 6px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: CHỌN TÊN NHÂN VIÊN KÝ CA ĐÊM ==================== -->
+    <div id="memberPickerModal" class="native-modal no-print" onclick="if(event.target===this) closeModal('memberPickerModal')">
+        <div style="background: #fff; border-radius: 18px; width: 100%; max-width: 420px; overflow: hidden; box-shadow: 0 20px 45px rgba(0,0,0,0.35);">
+            <div style="background: #047857; color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;">
+                <strong style="font-size: 15px;">Chọn Tên Nhân Viên Ký Ca Đêm</strong>
+                <button type="button" onclick="closeModal('memberPickerModal')" style="background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer;">✕</button>
+            </div>
+            <div style="padding: 14px;">
+                <p style="margin: 0 0 10px 0; font-size: 12px; color: #475569;">Chạm vào tên của bạn để mở quyền <strong>Ký Nhận / Ký Giao</strong> ca trực đêm:</p>
+                <div id="memberPickerGrid" class="slim-scroll" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 260px; overflow-y: auto;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: KÝ XÁC NHẬN BĐH / KÝ DUYỆT BGĐ ==================== -->
+    <div id="approveSignModal" class="native-modal no-print" onclick="if(event.target===this) closeModal('approveSignModal')">
+        <div style="background: #fff; border-radius: 18px; width: 100%; max-width: 380px; overflow: hidden; box-shadow: 0 20px 45px rgba(0,0,0,0.35);">
+            <div id="approveHeader" style="background: #1d4ed8; color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;">
+                <strong id="approveTitle" style="font-size: 15px;">Ký Xác Nhận</strong>
+                <button type="button" onclick="closeModal('approveSignModal')" style="background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer;">✕</button>
+            </div>
+            <div style="padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+                <label style="font-size: 12px; font-weight: 700; color: #334155;">Họ tên / Chức danh ký:</label>
+                <input type="text" id="approveNameInput" placeholder="Nhập họ tên người ký..."
+                       style="width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 12px; font-size: 14px; font-weight: 700; outline: none;">
+                <div id="approveQuickChips" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-top: 10px; border-top: 1px solid #f1f5f9;">
+                    <button type="button" id="btnRemoveApprove" onclick="deleteApprovalSign()" style="display: none; background: #fff1f2; color: #e11d48; border: none; border-radius: 9px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer;">
+                        Hủy chữ ký
+                    </button>
+                    <div style="display: flex; gap: 8px; margin-left: auto;">
+                        <button type="button" onclick="closeModal('approveSignModal')" style="background: #f1f5f9; color: #334155; border: none; border-radius: 9px; padding: 8px 14px; font-size: 12px; font-weight: 700; cursor: pointer;">Đóng</button>
+                        <button type="button" id="btnConfirmApprove" onclick="saveApprovalSign()" style="background: #2563eb; color: #fff; border: none; border-radius: 9px; padding: 8px 16px; font-size: 12px; font-weight: 700; cursor: pointer;">Ký xác nhận</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 4: ĐỒNG BỘ GOOGLE SHEET ==================== -->
+    <div id="sheetModal" class="native-modal no-print" onclick="if(event.target===this) closeModal('sheetModal')">
+        <div style="background: #fff; border-radius: 18px; width: 100%; max-width: 520px; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 45px rgba(0,0,0,0.35);">
+            <div style="background: #065f46; color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;">
+                <strong style="font-size: 14.5px;"><i class="fa-solid fa-table"></i> Đồng Bộ Google Sheet - Khu Tâm Thần Nặng</strong>
+                <button type="button" onclick="closeModal('sheetModal')" style="background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer;">✕</button>
+            </div>
+            <div class="slim-scroll" style="padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 12.5px; color: #334155;">
+                <!-- 1. Mở Sheet gốc & Nạp dữ liệu chuẩn -->
+                <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 12px;">
+                    <div style="font-weight: 700; color: #064e3b; margin-bottom: 4px;">1. File Google Sheet của đơn vị</div>
+                    <div style="font-size: 11.5px; color: #047857; margin-bottom: 10px;">
+                        Phân công công việc &amp; Lịch trực hàng ngày - Khu Tâm Thần Nặng
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                        <a href="https://docs.google.com/spreadsheets/d/1MMQhFZ4bDWz1tjUNVsd6VqTE86Aeompjv970QtOy1tk/edit" target="_blank" rel="noopener noreferrer"
+                           style="background: #059669; color: #fff; text-decoration: none; border-radius: 9px; padding: 8px 12px; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;">
+                            <i class="fa-solid fa-up-right-from-square"></i> Mở Google Sheet gốc
+                        </a>
+                        <button type="button" onclick="restorePreset27Nov()"
+                                style="background: #fff; color: #065f46; border: 1px solid #6ee7b7; border-radius: 9px; padding: 8px 12px; font-weight: 700; font-size: 12px; cursor: pointer;">
+                            Nạp chuẩn Sheet 27/11/2026
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Chép bảng chuẩn dán thẳng vào Google Sheet -->
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px;">
+                    <div style="font-weight: 700; color: #0f172a; margin-bottom: 4px;">2. Sao chép bảng chuẩn dán vào Sheet (Ctrl+V)</div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
+                        <button type="button" onclick="copySheetTsv(1)" style="background: #2563eb; color: #fff; border: none; border-radius: 9px; padding: 8px 10px; font-weight: 700; font-size: 11.5px; cursor: pointer;">
+                            Chép "Phân công hàng ngày"
+                        </button>
+                        <button type="button" onclick="copySheetTsv(2)" style="background: #4f46e5; color: #fff; border: none; border-radius: 9px; padding: 8px 10px; font-weight: 700; font-size: 11.5px; cursor: pointer;">
+                            Chép "Lịch trực đêm"
+                        </button>
+                    </div>
+                    <button type="button" onclick="exportCsvFile()" style="width: 100%; margin-top: 8px; background: #fff; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px; font-weight: 700; font-size: 11.5px; cursor: pointer;">
+                        Tải file Excel / CSV (.csv)
+                    </button>
+                </div>
+
+                <!-- 3. Đồng bộ tự động 2 chiều qua Google Apps Script -->
+                <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <strong style="color: #1e3a8a;">3. Đồng bộ tự động 2 chiều (Apps Script)</strong>
+                        <button type="button" onclick="toggleCodeGsBox()" style="background: transparent; border: none; color: #1d4ed8; font-weight: 700; font-size: 11px; text-decoration: underline; cursor: pointer;">
+                            Xem mã Code.gs
+                        </button>
+                    </div>
+                    <input type="url" id="webhookUrlField" placeholder="Dán link Web App Google Apps Script tại đây..."
+                           style="width: 100%; border: 1px solid #93c5fd; border-radius: 9px; padding: 8px 10px; font-size: 12px; margin-bottom: 8px; outline: none;">
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                        <button type="button" onclick="saveWebhookSetting()" style="background: #1e293b; color: #fff; border: none; border-radius: 8px; padding: 7px 11px; font-size: 11.5px; font-weight: 700; cursor: pointer;">Lưu Link</button>
+                        <button type="button" onclick="pushToGoogleSheet()" style="background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 7px 11px; font-size: 11.5px; font-weight: 700; cursor: pointer;">Đẩy lên Sheet</button>
+                        <button type="button" onclick="pullFromGoogleSheet()" style="background: #059669; color: #fff; border: none; border-radius: 8px; padding: 7px 11px; font-size: 11.5px; font-weight: 700; cursor: pointer;">Tải từ Sheet về</button>
+                    </div>
+
+                    <div id="codeGsContainer" style="display: none; margin-top: 10px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px;">
+                            <span>Dán vào <strong>Tiện ích mở rộng → Apps Script</strong> trong Sheet:</span>
+                            <button type="button" onclick="copyCodeGs()" style="background: transparent; border: none; color: #1d4ed8; font-weight: 700; cursor: pointer;">Chép mã</button>
+                        </div>
+                        <textarea id="codeGsText" readonly rows="6" style="width: 100%; background: #0f172a; color: #6ee7b7; font-family: monospace; font-size: 10.5px; padding: 8px; border-radius: 9px;">function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var body = JSON.parse(e.postData.contents);
+  var sh = ss.getSheetByName("AppSyncData") || ss.insertSheet("AppSyncData");
+  if (sh.getLastRow() === 0) sh.appendRow(["DateISO", "UpdatedAt", "JsonData"]);
+  var vals = sh.getDataRange().getValues();
+  for (var i = 1; i < vals.length; i++) {
+    if (vals[i][0] === body.dateISO) {
+      sh.getRange(i + 1, 2, 1, 2).setValues([[new Date(), JSON.stringify(body.data)]]);
+      return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+  sh.appendRow([body.dateISO, new Date(), JSON.stringify(body.data)]);
+  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet(e) {
+  var dateISO = e.parameter.dateISO;
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName("AppSyncData");
+  if (!sh) return ContentService.createTextOutput(JSON.stringify({ ok: false })).setMimeType(ContentService.MimeType.JSON);
+  var vals = sh.getDataRange().getValues();
+  for (var i = 1; i < vals.length; i++) {
+    if (vals[i][0] === dateISO) {
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, data: JSON.parse(vals[i][2]) })).setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok: false })).setMimeType(ContentService.MimeType.JSON);
+}</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 5: LỊCH SỬ CÁC NGÀY TRƯỚC ==================== -->
+    <div id="historyDialogModal" class="native-modal no-print" onclick="if(event.target===this) closeModal('historyDialogModal')">
+        <div style="background: #fff; border-radius: 18px; width: 100%; max-width: 460px; max-height: 84vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 45px rgba(0,0,0,0.35);">
+            <div style="background: #0f172a; color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;">
+                <strong style="font-size: 14.5px;"><i class="fa-solid fa-clock-rotate-left" style="color: #fbbf24;"></i> Lịch Sử Sổ Công Tác &amp; Trực Đêm</strong>
+                <button type="button" onclick="closeModal('historyDialogModal')" style="background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer;">✕</button>
+            </div>
+            <div style="padding: 10px 14px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; flex-shrink: 0;">
+                <input type="text" id="historySearchBox" oninput="renderHistoryItems()" placeholder="Tìm theo ngày (VD: 27/11) hoặc tên nhân viên..."
+                       style="width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 12px; font-size: 12.5px; outline: none;">
+            </div>
+            <div id="historyItemsContainer" class="slim-scroll" style="padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; flex: 1;"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 6: DANH SÁCH 23 NHÂN SỰ ==================== -->
+    <div id="staffListModal" class="native-modal no-print" onclick="if(event.target===this) closeModal('staffListModal')">
+        <div style="background: #fff; border-radius: 18px; width: 100%; max-width: 400px; overflow: hidden; box-shadow: 0 20px 45px rgba(0,0,0,0.35);">
+            <div style="background: #1e3a8a; color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;">
+                <strong style="font-size: 14.5px;">Danh Sách Nhân Sự Khu</strong>
+                <button type="button" onclick="closeModal('staffListModal')" style="background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer;">✕</button>
+            </div>
+            <div style="padding: 14px;">
+                <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+                    <input type="text" id="newStaffInput" placeholder="Thêm tên nhân viên..." onkeydown="if(event.key==='Enter') addStaffItem()"
+                           style="flex: 1; border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px 10px; font-size: 12.5px; outline: none;">
+                    <button type="button" onclick="addStaffItem()" style="background: #2563eb; color: #fff; border: none; border-radius: 9px; padding: 8px 14px; font-size: 12px; font-weight: 700; cursor: pointer;">+ Thêm</button>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 11px; color: #64748b; margin-bottom: 8px;">
+                    <span>Tổng số: <strong id="staffCountNum">23</strong> người</span>
+                    <button type="button" onclick="resetStaff23()" style="background: transparent; border: none; color: #2563eb; font-weight: 700; cursor: pointer;">Khôi phục 23 tên gốc</button>
+                </div>
+                <div id="staffEditContainer" class="slim-scroll" style="max-height: 240px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 10px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 7: ĐỔI MÃ PIN ==================== -->
+    <div id="pinSetupModal" class="native-modal no-print" onclick="if(event.target===this) closeModal('pinSetupModal')">
+        <div style="background: #fff; border-radius: 18px; width: 100%; max-width: 360px; overflow: hidden; box-shadow: 0 20px 45px rgba(0,0,0,0.35);">
+            <div style="background: #0f172a; color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;">
+                <strong style="font-size: 14.5px;">Đổi Mã PIN BĐH &amp; BGĐ</strong>
+                <button type="button" onclick="closeModal('pinSetupModal')" style="background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer;">✕</button>
+            </div>
+            <div style="padding: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px;">
+                <div>
+                    <label style="font-weight: 700; display: block; margin-bottom: 4px;">Mã PIN BĐH:</label>
+                    <input type="tel" id="cfgPinBdh" maxlength="8" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px 10px; font-weight: 700;">
+                </div>
+                <div>
+                    <label style="font-weight: 700; display: block; margin-bottom: 4px;">Mã PIN BGĐ:</label>
+                    <input type="tel" id="cfgPinBgd" maxlength="8" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px 10px; font-weight: 700;">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
+                    <button type="button" onclick="closeModal('pinSetupModal')" style="background: #f1f5f9; border: none; border-radius: 9px; padding: 8px 14px; font-weight: 700; cursor: pointer;">Hủy</button>
+                    <button type="button" onclick="savePinSetup()" style="background: #2563eb; color: #fff; border: none; border-radius: 9px; padding: 8px 16px; font-weight: 700; cursor: pointer;">Lưu PIN</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo nổi Toast -->
+    <div id="toastBox" class="no-print" style="display: none; position: fixed; top: 18px; right: 14px; z-index: 999999; background: #0f172a; color: #fff; border: 1px solid #334155; border-radius: 12px; padding: 10px 14px; font-size: 12.5px; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.3);"></div>
+
+    <!-- ==================== SCRIPT ĐỒNG BỘ CHÍNH (100% THUẦN - KHÔNG PHỤ THUỘC MODULE) ==================== -->
+    <script>
+        var STAFF_23_DEFAULT = [
+            "T.Hùng", "Chanh", "Nam", "Huệ", "Thu", "Nhân", "Dương", "Hải",
+            "Phúc", "Hành", "Duy", "Lộc", "V.Hùng", "Tính", "Khuê", "Thiên",
+            "Thao", "Thiết", "Du", "Hưng", "Chương", "Diễm", "Long"
+        ];
+
+        var BDH_OFFICERS = [
+            { fullName: "Trương Quốc Hùng", shortName: "T.Hùng" },
+            { fullName: "Trần Văn Chanh", shortName: "Chanh" },
+            { fullName: "Trần Hoàng Nam", shortName: "Nam" }
+        ];
+
+        var BGD_OFFICERS = [
+            { fullName: "Vũ Kiều Hưng", role: "Giám đốc" },
+            { fullName: "Chu Xuân Giang", role: "Phó GĐ" },
+            { fullName: "Trần Văn Trình", role: "Phó GĐ" },
+            { fullName: "Nguyễn Văn Khánh", role: "Phó GĐ" }
+        ];
+
+        // Dữ liệu chuẩn ngày 27/11/2026 từ Google Sheet của đơn vị
+        var SHEET_DEFAULT_2026_11_27 = {
+            t1Day: "27", t1Month: "11", t1Year: "2026",
+            totalStaff: "25", leaveStaff: "0", presentStaff: "25",
+            totalPatient: "257", presentPatient: "257", clinicPatient: "0",
+            note: "",
+            t2Day: "27", t2Month: "11", t2Year: "2026",
+            customTitles: {},
+            assignments: {
+                t1_bdh: ["Trương Quốc Hùng"],
+                t1_item_1: ["Hải"],
+                t1_item_2: ["Chương"],
+                t1_item_3: ["Nhân"],
+                t1_item_4: ["Dưỡng"],
+                t1_item_5: ["Hạnh"],
+                t1_item_6: ["Khoa (Thật, Tiến)"],
+                t1_item_7: ["Thiện (Khải, Dư)"],
+                t1_item_8: ["Hồ", "Thu"],
+                t1_item_9: ["Phát", "Dư", "Khiển", "Đạt"]
+            },
+            shiftSigns: {},
+            approvals: {
+                bdh: { name: "Trần Văn Chanh", stampTime: "27/11/2026" }
+            }
+        };
+
+        var WORK_ITEMS = [
+            { num: 1, label: "Phòng 1", isBlank: false },
+            { num: 2, label: "Phòng 2", isBlank: false },
+            { num: 3, label: "Phòng 3", isBlank: false },
+            { num: 4, label: "Phòng 4", isBlank: false },
+            { num: 5, label: "Phòng 5", isBlank: false },
+            { num: 6, label: "Nhà Ăn A", isBlank: false },
+            { num: 7, label: "Nhà Ăn B", isBlank: false },
+            { num: 8, label: "Điều Dưỡng", isBlank: false },
+            { num: 9, label: "LĐTL", isBlank: false },
+            { num: 10, label: "", isBlank: true },
+            { num: 11, label: "", isBlank: true },
+            { num: 12, label: "", isBlank: true },
+            { num: 13, label: "", isBlank: true },
+            { num: 14, label: "", isBlank: true }
+        ];
+
+        var NIGHT_ROWS = [
+            { id: "ns_1", stt: "A", time: "17h - 21h" },
+            { id: "ns_2", stt: "B", time: "17h - 21h" },
+            { id: "ns_3", stt: "A", time: "21h - 24h" },
+            { id: "ns_4", stt: "B", time: "21h - 24h" },
+            { id: "ns_5", stt: "A", time: "24h - 02h" },
+            { id: "ns_6", stt: "B", time: "24h - 02h" },
+            { id: "ns_7", stt: "A", time: "02h - 04h" },
+            { id: "ns_8", stt: "B", time: "02h - 04h" },
+            { id: "ns_9", stt: "A", time: "04h - 07h30" },
+            { id: "ns_10", stt: "B", time: "04h - 07h30" }
+        ];
+
+        var staffRoster = JSON.parse(localStorage.getItem("bd_staff_roster") || "null") || STAFF_23_DEFAULT.slice();
+        var activeRole = "member";
+        var activeBookTab = 1;
+        var selectedCellId = null;
+        var tab1CellOrder = [];
+        var tab2CellOrder = [];
+        var currentDayData = {};
+        var activeDateISO = "";
+        var pendingRole = null;
+        var pendingOfficerName = "";
+        var signingTargetRole = null;
+        var currentMemberName = localStorage.getItem("bd_member_name") || "";
+        var trackedRealToday = getTodayISO();
+
+        // ==================== TIỆN ÍCH MODAL & THÔNG BÁO ====================
+        function openModal(id) {
+            var el = document.getElementById(id);
+            if (el) el.classList.add("is-open");
+        }
+        function closeModal(id) {
+            var el = document.getElementById(id);
+            if (el) el.classList.remove("is-open");
+        }
+
+        var toastTimer = null;
+        function notify(msg) {
+            var box = document.getElementById("toastBox");
+            if (!box) return;
+            box.textContent = msg;
+            box.style.display = "block";
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function() {
+                box.style.display = "none";
+            }, 2500);
+        }
+
+        // ==================== CHUYỂN ĐỔI VAI TRÒ THÀNH VIÊN / BĐH / BGĐ ====================
+        function handleRoleClick(role) {
+            if (activeRole === role) {
+                activateRole(role);
+                return;
+            }
+            if (sessionStorage.getItem("bd_unlocked_" + role) === "1") {
+                activateRole(role);
+                notify(role === "bdh" ? "Đang ở chế độ BĐH" : "Đang ở chế độ BGĐ");
+                return;
+            }
+            pendingRole = role;
+            pendingOfficerName = "";
+
+            var pinBdh = localStorage.getItem("bd_pin_bdh") || "1234";
+            var pinBgd = localStorage.getItem("bd_pin_bgd") || "8888";
+            var header = document.getElementById("roleAuthHeader");
+            var title = document.getElementById("roleAuthTitle");
+            var desc = document.getElementById("roleAuthDesc");
+            var btnInstant = document.getElementById("btnInstantRoleEnter");
+            var chips = document.getElementById("officerQuickButtons");
+            var pinHint = document.getElementById("pinHintLabel");
+            var pinInput = document.getElementById("pinEntryInput");
+
+            chips.innerHTML = "";
+            pinInput.value = "";
+
+            if (role === "bdh") {
+                header.style.background = "#1d4ed8";
+                title.textContent = "Quyền Ban Điều Hành (BĐH)";
+                desc.textContent = "Phân công nhân sự, nhập đầu việc từ mục 10–14 và ký xác nhận sổ công tác.";
+                btnInstant.style.background = "#2563eb";
+                pinHint.innerHTML = "PIN mặc định BĐH: <strong>" + pinBdh + "</strong>";
+                BDH_OFFICERS.forEach(function(off) {
+                    var b = document.createElement("button");
+                    b.type = "button";
+                    b.textContent = off.fullName;
+                    b.style.cssText = "background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;";
+                    b.onclick = function() {
+                        pendingOfficerName = off.fullName;
+                        confirmRoleUnlock();
+                    };
+                    chips.appendChild(b);
+                });
+            } else {
+                header.style.background = "#be123c";
+                title.textContent = "Quyền Ban Giám Đốc (BGĐ)";
+                desc.textContent = "Kiểm tra phân công của BĐH và ký duyệt phê chuẩn sổ công tác & lịch trực đêm.";
+                btnInstant.style.background = "#e11d48";
+                pinHint.innerHTML = "PIN mặc định BGĐ: <strong>" + pinBgd + "</strong>";
+                BGD_OFFICERS.forEach(function(off) {
+                    var b = document.createElement("button");
+                    b.type = "button";
+                    b.textContent = off.fullName;
+                    b.style.cssText = "background:#fff1f2;color:#9f1239;border:1px solid #fecdd3;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;";
+                    b.onclick = function() {
+                        pendingOfficerName = off.fullName;
+                        confirmRoleUnlock();
+                    };
+                    chips.appendChild(b);
+                });
+            }
+
+            openModal("roleAuthModal");
+        }
+
+        function confirmRoleUnlock() {
+            var target = pendingRole || "bdh";
+            sessionStorage.setItem("bd_unlocked_" + target, "1");
+            if (pendingOfficerName) {
+                sessionStorage.setItem("bd_officer_" + target, pendingOfficerName);
+            }
+            closeModal("roleAuthModal");
+            activateRole(target);
+            notify((target === "bdh" ? "Đã vào quyền BĐH" : "Đã vào quyền BGĐ") + (pendingOfficerName ? " (" + pendingOfficerName + ")" : ""));
+        }
+
+        function submitRolePin() {
+            var target = pendingRole || "bdh";
+            var val = (document.getElementById("pinEntryInput").value || "").trim();
+            var expected = target === "bdh"
+                ? (localStorage.getItem("bd_pin_bdh") || "1234")
+                : (localStorage.getItem("bd_pin_bgd") || "8888");
+            if (val === "" || val === expected) {
+                confirmRoleUnlock();
+            } else {
+                notify("Sai mã PIN! Bấm VÀO NGAY hoặc nhập đúng mã PIN");
+            }
+        }
+
+        function activateRole(role) {
+            activeRole = role;
+            document.body.classList.remove("is-member", "is-bdh", "is-bgd");
+            document.body.classList.add("is-" + role);
+
+            var tabM = document.getElementById("roleTab_member");
+            var tabB = document.getElementById("roleTab_bdh");
+            var tabG = document.getElementById("roleTab_bgd");
+
+            tabM.style.background = role === "member" ? "#10b981" : "transparent";
+            tabM.style.color = role === "member" ? "#ffffff" : "#cbd5e1";
+
+            tabB.style.background = role === "bdh" ? "#2563eb" : "transparent";
+            tabB.style.color = role === "bdh" ? "#ffffff" : "#cbd5e1";
+
+            tabG.style.background = role === "bgd" ? "#e11d48" : "transparent";
+            tabG.style.color = role === "bgd" ? "#ffffff" : "#cbd5e1";
+
+            var isBdh = (role === "bdh");
+            var isBgd = (role === "bgd");
+
+            document.querySelectorAll(".bdh-field").forEach(function(inp) {
+                if (isBdh) inp.removeAttribute("readonly");
+                else inp.setAttribute("readonly", "true");
+            });
+
+            document.getElementById("bdhExtraBar").style.display = isBdh ? "flex" : "none";
+            document.getElementById("bdhBottomDock").style.display = isBdh ? "block" : "none";
+            document.querySelectorAll(".bdh-x-btn").forEach(function(b) { b.style.display = isBdh ? "inline-block" : "none"; });
+            document.querySelectorAll(".btn-sign-bdh").forEach(function(b) { b.style.display = isBdh ? "inline-flex" : "none"; });
+            document.querySelectorAll(".btn-sign-bgd").forEach(function(b) { b.style.display = isBgd ? "inline-flex" : "none"; });
+
+            var banner = document.getElementById("mintBanner");
+            var icon = document.getElementById("mintBannerIcon");
+            var text = document.getElementById("mintBannerText");
+            var pickBtn = document.getElementById("btnPickMember");
+
+            if (role === "member") {
+                banner.style.background = "#ecfdf5";
+                banner.style.borderColor = "#a7f3d0";
+                banner.style.color = "#064e3b";
+                icon.className = "fa-solid fa-eye";
+                icon.style.color = "#059669";
+                text.innerHTML = "<strong>Chế độ Thành viên (Chỉ xem):</strong> Xem phân công công việc ngày &amp; lịch trực đêm. Tại tab <b>2. Lịch Trực Đêm</b>, nhân viên có thể bấm <b>Ký Nhận</b> / <b>Ký Giao</b> ca trực.";
+                pickBtn.style.display = "inline-flex";
+                clearSelectedHighlight();
+            } else if (role === "bdh") {
+                var offBdh = sessionStorage.getItem("bd_officer_bdh");
+                banner.style.background = "#eff6ff";
+                banner.style.borderColor = "#bfdbfe";
+                banner.style.color = "#1e3a8a";
+                icon.className = "fa-solid fa-user-pen";
+                icon.style.color = "#2563eb";
+                text.innerHTML = "<strong>Chế độ BĐH" + (offBdh ? " (" + offBdh + ")" : "") + " (Phân công &amp; Ký):</strong> Chạm ô trên sổ rồi chạm tên nhân viên bên dưới để phân công. Tự nhập mục 10–14 và bấm <b>BĐH Ký xác nhận</b> ở cuối sổ.";
+                pickBtn.style.display = "none";
+                if (!selectedCellId) {
+                    selectAssignCell(activeBookTab === 1 ? "t1_bdh" : "ns_1", activeBookTab === 1 ? "Trực BĐH" : "Ca A");
+                }
+            } else {
+                var offBgd = sessionStorage.getItem("bd_officer_bgd");
+                banner.style.background = "#fff1f2";
+                banner.style.borderColor = "#fecdd3";
+                banner.style.color = "#881337";
+                icon.className = "fa-solid fa-stamp";
+                icon.style.color = "#e11d48";
+                text.innerHTML = "<strong>Chế độ BGĐ" + (offBgd ? " (" + offBgd + ")" : "") + " (Ký duyệt):</strong> Kiểm tra sổ công tác &amp; lịch trực đêm và bấm <b>Ký duyệt</b> ở cuối sổ.";
+                pickBtn.style.display = "none";
+                clearSelectedHighlight();
+            }
+
+            renderNightShiftTableValues();
+        }
+
+        function clearSelectedHighlight() {
+            document.querySelectorAll(".assign-cell").forEach(function(el) {
+                el.classList.remove("slot-selected");
+            });
+            selectedCellId = null;
+        }
+
+        // ==================== NGÀY GIỜ THỰC TẾ ====================
+        function getTodayISO() {
+            var now = new Date();
+            var y = now.getFullYear();
+            var m = String(now.getMonth() + 1).padStart(2, "0");
+            var d = String(now.getDate()).padStart(2, "0");
+            return y + "-" + m + "-" + d;
+        }
+
+        function formatVietnameseDate(iso) {
+            var p = iso.split("-");
+            var months = ["thg 1", "thg 2", "thg 3", "thg 4", "thg 5", "thg 6", "thg 7", "thg 8", "thg 9", "thg 10", "thg 11", "thg 12"];
+            return "ngày " + parseInt(p[2], 10) + " " + months[parseInt(p[1], 10) - 1] + ", " + p[0];
+        }
+
+        function updateLiveClock() {
+            var now = new Date();
+            var hh = String(now.getHours()).padStart(2, "0");
+            var mm = String(now.getMinutes()).padStart(2, "0");
+            var ss = String(now.getSeconds()).padStart(2, "0");
+            var dd = String(now.getDate()).padStart(2, "0");
+            var mo = String(now.getMonth() + 1).padStart(2, "0");
+            var yy = now.getFullYear();
+            var clockEl = document.getElementById("liveClockLabel");
+            if (clockEl) {
+                clockEl.textContent = "Thực tế: " + hh + ":" + mm + ":" + ss + " • " + dd + "/" + mo + "/" + yy;
+            }
+            var realToday = ymdFromDate(now);
+            if (realToday !== trackedRealToday) {
+                var oldToday = trackedRealToday;
+                trackedRealToday = realToday;
+                if (activeDateISO === oldToday) {
+                    selectDateISO(realToday);
+                } else {
+                    refreshTodayButton();
+                }
+            }
+        }
+
+        function ymdFromDate(d) {
+            return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        }
+
+        function refreshTodayButton() {
+            var btn = document.getElementById("btnToday");
+            if (btn) btn.style.display = (activeDateISO === getTodayISO()) ? "none" : "inline-block";
+        }
+
+        function goToday() {
+            selectDateISO(getTodayISO());
+            notify("Đã chuyển về ngày thực tế hôm nay");
+        }
+
+        function shiftDate(delta) {
+            var d = new Date(activeDateISO + "T00:00:00");
+            d.setDate(d.getDate() + delta);
+            selectDateISO(ymdFromDate(d));
+        }
+
+        function selectDateISO(iso) {
+            if (!iso) return;
+            activeDateISO = iso;
+            document.getElementById("nativeDateInput").value = iso;
+            document.getElementById("headerDateLabel").textContent = formatVietnameseDate(iso);
+            refreshTodayButton();
+
+            var raw = localStorage.getItem("bd_log_" + iso);
+            var parts = iso.split("-");
+            if (raw) {
+                currentDayData = JSON.parse(raw);
+            } else {
+                currentDayData = {
+                    t1Day: parts[2], t1Month: parts[1], t1Year: parts[0],
+                    totalStaff: String(staffRoster.length), leaveStaff: "0", presentStaff: String(staffRoster.length),
+                    totalPatient: "257", presentPatient: "257", clinicPatient: "0",
+                    note: "",
+                    t2Day: parts[2], t2Month: parts[1], t2Year: parts[0],
+                    customTitles: {},
+                    assignments: {},
+                    shiftSigns: {},
+                    approvals: {}
+                };
+            }
+
+            hydrateFormFromData(iso, currentDayData);
+            if (typeof window.syncCloudListenDate === "function") {
+                window.syncCloudListenDate(iso);
+            }
+        }
+
+        function hydrateFormFromData(iso, data) {
+            var p = iso.split("-");
+            document.getElementById("inpT1Day").value = data.t1Day || p[2];
+            document.getElementById("inpT1Month").value = data.t1Month || p[1];
+            document.getElementById("inpT1Year").value = data.t1Year || p[0];
+            document.getElementById("inpTotalStaff").value = data.totalStaff || String(staffRoster.length);
+            document.getElementById("inpLeaveStaff").value = data.leaveStaff !== undefined ? data.leaveStaff : "0";
+            document.getElementById("inpPresentStaff").value = data.presentStaff || String(staffRoster.length);
+            document.getElementById("inpTotalPatient").value = data.totalPatient || "257";
+            document.getElementById("inpPresentPatient").value = data.presentPatient || "257";
+            document.getElementById("inpClinicPatient").value = data.clinicPatient !== undefined ? data.clinicPatient : "0";
+            document.getElementById("inpT1Note").value = data.note || "";
+
+            document.getElementById("inpT2Day").value = data.t2Day || p[2];
+            document.getElementById("inpT2Month").value = data.t2Month || p[1];
+            document.getElementById("inpT2Year").value = data.t2Year || p[0];
+
+            WORK_ITEMS.forEach(function(item) {
+                if (item.isBlank) {
+                    var titleInp = document.getElementById("blankTitle_" + item.num);
+                    if (titleInp) {
+                        titleInp.value = (data.customTitles && data.customTitles[item.num]) || "";
+                    }
+                }
+            });
+
+            tab1CellOrder.concat(tab2CellOrder).forEach(function(cid) {
+                updateAssignCellDisplay(cid);
+            });
+
+            renderNightShiftTableValues();
+            renderApprovalStamps();
+            renderStaffChipsBar();
+        }
+
+        function persistCurrentDay() {
+            if (!activeDateISO) return;
+            currentDayData.t1Day = document.getElementById("inpT1Day").value;
+            currentDayData.t1Month = document.getElementById("inpT1Month").value;
+            currentDayData.t1Year = document.getElementById("inpT1Year").value;
+            currentDayData.totalStaff = document.getElementById("inpTotalStaff").value;
+            currentDayData.leaveStaff = document.getElementById("inpLeaveStaff").value;
+            currentDayData.presentStaff = document.getElementById("inpPresentStaff").value;
+            currentDayData.totalPatient = document.getElementById("inpTotalPatient").value;
+            currentDayData.presentPatient = document.getElementById("inpPresentPatient").value;
+            currentDayData.clinicPatient = document.getElementById("inpClinicPatient").value;
+            currentDayData.note = document.getElementById("inpT1Note").value;
+
+            currentDayData.t2Day = document.getElementById("inpT2Day").value;
+            currentDayData.t2Month = document.getElementById("inpT2Month").value;
+            currentDayData.t2Year = document.getElementById("inpT2Year").value;
+
+            if (!currentDayData.customTitles) currentDayData.customTitles = {};
+            WORK_ITEMS.forEach(function(item) {
+                if (item.isBlank) {
+                    var el = document.getElementById("blankTitle_" + item.num);
+                    if (el) currentDayData.customTitles[item.num] = el.value;
+                }
+            });
+
+            localStorage.setItem("bd_log_" + activeDateISO, JSON.stringify(currentDayData));
+            if (typeof window.syncCloudSaveDate === "function") {
+                window.syncCloudSaveDate(activeDateISO, currentDayData);
+            }
+            var hook = localStorage.getItem("bd_sheet_webhook");
+            if (hook) {
+                fetch(hook, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ dateISO: activeDateISO, data: currentDayData })
+                }).catch(function() {});
+            }
+        }
+
+        // ==================== XÂY DỰNG DÒNG CÔNG VIỆC & TRỰC ĐÊM ====================
+        function buildDailyWorkRows() {
+            var box = document.getElementById("dailyWorkList");
+            box.innerHTML = "";
+            tab1CellOrder = ["t1_bdh"];
+
+            WORK_ITEMS.forEach(function(item) {
+                var cid = "t1_item_" + item.num;
+                tab1CellOrder.push(cid);
+
+                var row = document.createElement("div");
+                row.style.cssText = "display:flex;align-items:center;gap:6px;";
+
+                var leftPart = item.isBlank
+                    ? '<span style="width:22px;text-align:right;flex-shrink:0;">' + item.num + '.</span>' +
+                      '<div style="width:138px;flex-shrink:0;">' +
+                      '<input type="text" id="blankTitle_' + item.num + '" oninput="persistCurrentDay()" placeholder="Nhập đầu việc..." class="dotted-line bdh-field blank-task-label" style="width:100%;" readonly>' +
+                      '</div>'
+                    : '<span style="width:22px;text-align:right;flex-shrink:0;">' + item.num + '.</span>' +
+                      '<span style="width:138px;flex-shrink:0;">' + item.label + '</span>';
+
+                row.innerHTML = leftPart +
+                    '<div id="cell_' + cid + '" onclick="selectAssignCell(\'' + cid + '\', \'Mục ' + item.num + '\')" class="assign-cell" ' +
+                    'style="flex:1;min-height:27px;border-bottom:1px dotted #334155;padding:2px 6px;font-weight:700;color:#1e3a8a;display:flex;align-items:center;justify-content:space-between;">' +
+                    '<span class="cell-val"></span>' +
+                    '<button type="button" onclick="clearAssignCell(event, \'' + cid + '\')" class="bdh-x-btn no-print" style="display:none;border:none;background:transparent;color:#94a3b8;cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>' +
+                    '</div>';
+                box.appendChild(row);
+            });
+        }
+
+        function buildNightShiftRows() {
+            var tbody = document.getElementById("nightShiftRows");
+            tbody.innerHTML = "";
+            tab2CellOrder = [];
+
+            NIGHT_ROWS.forEach(function(sh) {
+                tab2CellOrder.push(sh.id);
+                var tr = document.createElement("tr");
+                tr.innerHTML =
+                    '<td style="border:1px solid #1e293b;text-align:center;font-weight:700;padding:7px 4px;">' + sh.stt + '</td>' +
+                    '<td style="border:1px solid #1e293b;text-align:center;white-space:nowrap;padding:7px 6px;">' + sh.time + '</td>' +
+                    '<td id="cell_' + sh.id + '" onclick="selectAssignCell(\'' + sh.id + '\', \'Ca ' + sh.stt + ' (' + sh.time + ')\')" class="assign-cell" style="border:1px solid #1e293b;padding:6px 8px;font-weight:700;color:#1e3a8a;">' +
+                    '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+                    '<span class="cell-val"></span>' +
+                    '<button type="button" onclick="clearAssignCell(event, \'' + sh.id + '\')" class="bdh-x-btn no-print" style="display:none;border:none;background:transparent;color:#94a3b8;cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>' +
+                    '</div></td>' +
+                    '<td id="signInCell_' + sh.id + '" onclick="toggleNightSign(\'' + sh.id + '\', \'in\')" style="border:1px solid #1e293b;text-align:center;padding:5px 4px;cursor:pointer;font-size:12px;"></td>' +
+                    '<td id="signOutCell_' + sh.id + '" onclick="toggleNightSign(\'' + sh.id + '\', \'out\')" style="border:1px solid #1e293b;text-align:center;padding:5px 4px;cursor:pointer;font-size:12px;"></td>';
+                tbody.appendChild(tr);
+            });
+
+            tab2CellOrder = tab2CellOrder.concat([
+                "t2_bdh", "t2_gate", "t2_noonA", "t2_noonB", "t2_kitchenA", "t2_kitchenB",
+                "t2_r1", "t2_r2", "t2_r3", "t2_r4", "t2_r5", "t2_offDuty"
+            ]);
+        }
+
+        // ==================== CHỌN Ô & GÁN NHÂN SỰ (BĐH) ====================
+        function selectAssignCell(cid, fallbackTitle) {
+            if (activeRole !== "bdh") return;
+            clearSelectedHighlight();
+            selectedCellId = cid;
+            var el = document.getElementById("cell_" + cid);
+            if (el) {
+                el.classList.add("slot-selected");
+                var rect = el.getBoundingClientRect();
+                if (rect.bottom > window.innerHeight - 165) {
+                    el.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+            }
+            var customEl = cid.indexOf("t1_item_") === 0 ? document.getElementById("blankTitle_" + cid.replace("t1_item_", "")) : null;
+            var label = (customEl && customEl.value.trim()) ? (cid.replace("t1_item_", "") + ". " + customEl.value.trim()) : fallbackTitle;
+            document.getElementById("dockSlotTitle").textContent = label;
+            renderStaffChipsBar();
+        }
+
+        function toggleMemberInCell(name) {
+            if (activeRole !== "bdh") return;
+            if (!selectedCellId) {
+                notify("Chạm vào một ô trên sổ trước");
+                return;
+            }
+            if (!currentDayData.assignments) currentDayData.assignments = {};
+            var arr = currentDayData.assignments[selectedCellId] || [];
+            var idx = arr.indexOf(name);
+            if (idx >= 0) arr.splice(idx, 1);
+            else arr.push(name);
+            currentDayData.assignments[selectedCellId] = arr;
+
+            updateAssignCellDisplay(selectedCellId);
+            renderStaffChipsBar();
+            persistCurrentDay();
+
+            if (selectedCellId.indexOf("ns_") === 0 && arr.length === 1) {
+                setTimeout(moveNextAssignCell, 150);
+            }
+        }
+
+        function updateAssignCellDisplay(cid) {
+            var el = document.getElementById("cell_" + cid);
+            if (!el) return;
+            var span = el.querySelector(".cell-val");
+            var arr = (currentDayData.assignments && currentDayData.assignments[cid]) || [];
+            if (span) span.textContent = arr.join(", ");
+        }
+
+        function clearAssignCell(ev, cid) {
+            if (ev) ev.stopPropagation();
+            if (activeRole !== "bdh") return;
+            if (!currentDayData.assignments) currentDayData.assignments = {};
+            currentDayData.assignments[cid] = [];
+            updateAssignCellDisplay(cid);
+            renderStaffChipsBar();
+            persistCurrentDay();
+        }
+
+        function clearCurrentFocusedCell() {
+            if (activeRole === "bdh" && selectedCellId) {
+                clearAssignCell(null, selectedCellId);
+            }
+        }
+
+        function moveNextAssignCell() {
+            if (activeRole !== "bdh") return;
+            var list = activeBookTab === 1 ? tab1CellOrder : tab2CellOrder;
+            var idx = list.indexOf(selectedCellId);
+            var next = list[(idx + 1) % list.length];
+            var el = document.getElementById("cell_" + next);
+            if (el) el.click();
+        }
+
+        function renderStaffChipsBar() {
+            var bar = document.getElementById("staffChipBar");
+            if (!bar) return;
+            bar.innerHTML = "";
+
+            var counts = {};
+            staffRoster.forEach(function(n) { counts[n] = 0; });
+            if (currentDayData.assignments) {
+                Object.keys(currentDayData.assignments).forEach(function(k) {
+                    var isT1 = k.indexOf("t1_") === 0;
+                    if ((activeBookTab === 1 && isT1) || (activeBookTab === 2 && !isT1)) {
+                        (currentDayData.assignments[k] || []).forEach(function(n) {
+                            if (counts[n] !== undefined) counts[n]++;
+                        });
+                    }
+                });
+            }
+
+            var currentArr = (currentDayData.assignments && selectedCellId && currentDayData.assignments[selectedCellId]) || [];
+            staffRoster.forEach(function(name) {
+                var cnt = counts[name] || 0;
+                var activeHere = currentArr.indexOf(name) >= 0;
+                var btn = document.createElement("button");
+                btn.type = "button";
+                btn.onclick = function() { toggleMemberInCell(name); };
+                var bg = activeHere ? "#2563eb" : (cnt > 0 ? "#ecfdf5" : "#ffffff");
+                var color = activeHere ? "#ffffff" : (cnt > 0 ? "#065f46" : "#1e293b");
+                var border = activeHere ? "#1d4ed8" : (cnt > 0 ? "#6ee7b7" : "#cbd5e1");
+                btn.style.cssText = "background:" + bg + ";color:" + color + ";border:1px solid " + border + ";border-radius:8px;padding:5px 9px;font-size:12px;font-weight:" + (activeHere || cnt > 0 ? "700" : "500") + ";cursor:pointer;display:inline-flex;align-items:center;gap:4px;";
+                btn.innerHTML = "<span>" + name + "</span>" + (cnt > 0 ? '<span style="font-size:10px;padding:0 5px;border-radius:99px;background:' + (activeHere ? "#1e40af" : "#a7f3d0") + ';">' + cnt + "</span>" : "");
+                bar.appendChild(btn);
+            });
+        }
+
+        // ==================== KÝ NHẬN / KÝ GIAO CA TRỰC ĐÊM ====================
+        function toggleNightSign(shId, kind) {
+            if (activeRole === "bgd") {
+                notify("Chế độ BGĐ chỉ xem và ký duyệt");
+                return;
+            }
+            var assigned = (currentDayData.assignments && currentDayData.assignments[shId]) || [];
+            if (activeRole === "member" && !currentMemberName && assigned.length === 0) {
+                openMemberPicker();
+                notify("Chọn tên của bạn trước khi ký ca trực");
+                return;
+            }
+
+            if (!currentDayData.shiftSigns) currentDayData.shiftSigns = {};
+            if (!currentDayData.shiftSigns[shId]) currentDayData.shiftSigns[shId] = { in: null, out: null };
+
+            if (currentDayData.shiftSigns[shId][kind]) {
+                currentDayData.shiftSigns[shId][kind] = null;
+                notify(kind === "in" ? "Đã hủy ký nhận" : "Đã hủy ký giao");
+            } else {
+                var now = new Date();
+                var hm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+                var signer = (activeRole === "member" && currentMemberName)
+                    ? currentMemberName
+                    : (assigned[0] || (activeRole === "bdh" ? "BĐH" : "Đã ký"));
+                currentDayData.shiftSigns[shId][kind] = { signer: signer, hm: hm };
+                notify(signer + " đã " + (kind === "in" ? "ký nhận" : "ký giao") + " (" + hm + ")");
+            }
+
+            renderNightShiftTableValues();
+            persistCurrentDay();
+        }
+
+        function renderNightShiftTableValues() {
+            var canSign = (activeRole === "member" || activeRole === "bdh");
+            NIGHT_ROWS.forEach(function(sh) {
+                var s = (currentDayData.shiftSigns && currentDayData.shiftSigns[sh.id]) || { in: null, out: null };
+                paintSignCell("signInCell_" + sh.id, s.in, "Ký nhận", canSign);
+                paintSignCell("signOutCell_" + sh.id, s.out, "Ký giao", canSign);
+            });
+        }
+
+        function paintSignCell(elId, info, btnLabel, canSign) {
+            var td = document.getElementById(elId);
+            if (!td) return;
+            if (info && typeof info === "object") {
+                td.innerHTML = '<div style="font-weight:700;color:#065f46;line-height:1.2;">' + info.signer + '</div><div style="font-size:10px;color:#64748b;font-family:Inter,sans-serif;">' + info.hm + '</div>';
+            } else if (info) {
+                td.innerHTML = '<span style="font-style:italic;color:#065f46;font-weight:700;">Đã ký</span>';
+            } else {
+                td.innerHTML = canSign
+                    ? '<span class="no-print" style="display:inline-block;font-family:Inter,sans-serif;font-size:10px;font-weight:700;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;padding:2px 6px;border-radius:6px;">' + btnLabel + '</span>'
+                    : "";
+            }
+        }
+
+        function openMemberPicker() {
+            var grid = document.getElementById("memberPickerGrid");
+            grid.innerHTML = "";
+            staffRoster.forEach(function(name) {
+                var active = currentMemberName === name;
+                var b = document.createElement("button");
+                b.type = "button";
+                b.textContent = name;
+                b.style.cssText = active
+                    ? "background:#059669;color:#fff;border:none;border-radius:9px;padding:8px 6px;font-size:12px;font-weight:700;cursor:pointer;"
+                    : "background:#f1f5f9;color:#1e293b;border:1px solid #e2e8f0;border-radius:9px;padding:8px 6px;font-size:12px;font-weight:600;cursor:pointer;";
+                b.onclick = function() {
+                    currentMemberName = name;
+                    localStorage.setItem("bd_member_name", name);
+                    updateMemberBadgeLabel();
+                    closeModal("memberPickerModal");
+                    notify("Đã chọn tên: " + name);
+                };
+                grid.appendChild(b);
+            });
+            openModal("memberPickerModal");
+        }
+
+        function updateMemberBadgeLabel() {
+            var el = document.getElementById("memberLabelBadge");
+            if (el) el.textContent = currentMemberName ? ("NV: " + currentMemberName) : "Chọn tên NV ký ca đêm";
+        }
+
+        // ==================== KÝ XÁC NHẬN BĐH & KÝ DUYỆT BGĐ ====================
+        function openApproveModal(roleType) {
+            if (activeRole !== roleType) return;
+            signingTargetRole = roleType;
+            var header = document.getElementById("approveHeader");
+            var title = document.getElementById("approveTitle");
+            var inp = document.getElementById("approveNameInput");
+            var chips = document.getElementById("approveQuickChips");
+            var btnDel = document.getElementById("btnRemoveApprove");
+            var btnOk = document.getElementById("btnConfirmApprove");
+
+            chips.innerHTML = "";
+            var existing = currentDayData.approvals && currentDayData.approvals[roleType];
+
+            if (roleType === "bdh") {
+                header.style.background = "#1d4ed8";
+                title.textContent = "BĐH Khu Ký Xác Nhận";
+                btnOk.style.background = "#2563eb";
+                var savedOff = sessionStorage.getItem("bd_officer_bdh");
+                inp.value = existing ? existing.name : (savedOff || "Trần Văn Chanh");
+                BDH_OFFICERS.forEach(function(o) {
+                    var b = document.createElement("button");
+                    b.type = "button";
+                    b.textContent = o.fullName;
+                    b.style.cssText = "background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;border-radius:8px;padding:5px 9px;font-size:11.5px;font-weight:700;cursor:pointer;";
+                    b.onclick = function() { inp.value = o.fullName; };
+                    chips.appendChild(b);
+                });
+            } else {
+                header.style.background = "#be123c";
+                title.textContent = "BGĐ Ký Duyệt Sổ";
+                btnOk.style.background = "#e11d48";
+                var savedBgd = sessionStorage.getItem("bd_officer_bgd");
+                inp.value = existing ? existing.name : (savedBgd || "Vũ Kiều Hưng");
+                BGD_OFFICERS.forEach(function(o) {
+                    var b = document.createElement("button");
+                    b.type = "button";
+                    b.textContent = o.fullName;
+                    b.style.cssText = "background:#fff1f2;color:#9f1239;border:1px solid #fecdd3;border-radius:8px;padding:5px 9px;font-size:11.5px;font-weight:700;cursor:pointer;";
+                    b.onclick = function() { inp.value = o.fullName; };
+                    chips.appendChild(b);
+                });
+            }
+
+            btnDel.style.display = existing ? "inline-block" : "none";
+            openModal("approveSignModal");
+        }
+
+        function saveApprovalSign() {
+            if (!signingTargetRole) return;
+            var name = (document.getElementById("approveNameInput").value || "").trim();
+            if (!name) {
+                notify("Vui lòng nhập họ tên người ký");
+                return;
+            }
+            if (!currentDayData.approvals) currentDayData.approvals = {};
+            var now = new Date();
+            var stamp = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0") + " " +
+                        String(now.getDate()).padStart(2, "0") + "/" + String(now.getMonth() + 1).padStart(2, "0") + "/" + now.getFullYear();
+            currentDayData.approvals[signingTargetRole] = { name: name, stampTime: stamp };
+            persistCurrentDay();
+            renderApprovalStamps();
+            closeModal("approveSignModal");
+            notify(signingTargetRole === "bdh" ? "BĐH đã ký xác nhận" : "BGĐ đã ký duyệt");
+        }
+
+        function deleteApprovalSign() {
+            if (!signingTargetRole || !currentDayData.approvals) return;
+            delete currentDayData.approvals[signingTargetRole];
+            persistCurrentDay();
+            renderApprovalStamps();
+            closeModal("approveSignModal");
+            notify("Đã hủy chữ ký");
+        }
+
+        function renderApprovalStamps() {
+            var app = currentDayData.approvals || {};
+            var bdhHtml = app.bdh
+                ? '<div class="stamp-bdh" style="padding:6px 10px;border-radius:10px;text-align:center;">' +
+                  '<div style="font-size:9px;font-weight:800;text-transform:uppercase;">ĐÃ XÁC NHẬN • BĐH KHU</div>' +
+                  '<div style="font-size:13px;font-weight:800;margin-top:2px;">' + app.bdh.name + '</div>' +
+                  '<div style="font-size:9px;opacity:0.85;">' + app.bdh.stampTime + '</div></div>'
+                : '<span style="font-size:11px;font-style:italic;color:#94a3b8;font-family:Inter,sans-serif;">(Chưa ký xác nhận)</span>';
+
+            var bgdHtml = app.bgd
+                ? '<div class="stamp-bgd" style="padding:6px 10px;border-radius:10px;text-align:center;">' +
+                  '<div style="font-size:9px;font-weight:800;text-transform:uppercase;">ĐÃ PHÊ DUYỆT • BGĐ</div>' +
+                  '<div style="font-size:13px;font-weight:800;margin-top:2px;">' + app.bgd.name + '</div>' +
+                  '<div style="font-size:9px;opacity:0.85;">' + app.bgd.stampTime + '</div></div>'
+                : '<span style="font-size:11px;font-style:italic;color:#94a3b8;font-family:Inter,sans-serif;">(Chờ BGĐ duyệt)</span>';
+
+            document.getElementById("stampBoxBdh1").innerHTML = bdhHtml;
+            document.getElementById("stampBoxBdh2").innerHTML = bdhHtml;
+            document.getElementById("stampBoxBgd1").innerHTML = bgdHtml;
+            document.getElementById("stampBoxBgd2").innerHTML = bgdHtml;
+
+            var b1 = document.getElementById("badgeBdhStatus");
+            var b2 = document.getElementById("badgeBgdStatus");
+            if (app.bdh) {
+                b1.style.background = "#dbeafe";
+                b1.style.color = "#1e40af";
+                b1.innerHTML = '<i class="fa-solid fa-circle-check"></i> BĐH: ' + app.bdh.name;
+            } else {
+                b1.style.background = "#e2e8f0";
+                b1.style.color = "#475569";
+                b1.innerHTML = '<i class="fa-regular fa-clock"></i> BĐH chưa ký';
+            }
+            if (app.bgd) {
+                b2.style.background = "#ffe4e6";
+                b2.style.color = "#9f1239";
+                b2.innerHTML = '<i class="fa-solid fa-circle-check"></i> BGĐ: ' + app.bgd.name;
+            } else {
+                b2.style.background = "#e2e8f0";
+                b2.style.color = "#475569";
+                b2.innerHTML = '<i class="fa-regular fa-clock"></i> BGĐ chưa duyệt';
+            }
+        }
+
+        // ==================== CHUYỂN TAB SỔ & TIỆN ÍCH BĐH ====================
+        function switchBookTab(num) {
+            activeBookTab = num;
+            var p1 = document.getElementById("sheetPage1");
+            var p2 = document.getElementById("sheetPage2");
+            var b1 = document.getElementById("bookTab_1");
+            var b2 = document.getElementById("bookTab_2");
+            var autoBtn = document.getElementById("btnAutoNight");
+
+            if (num === 1) {
+                p1.style.display = "block";
+                p2.style.display = "none";
+                b1.style.background = "#ffffff";
+                b1.style.color = "#0f172a";
+                b2.style.background = "transparent";
+                b2.style.color = "#cbd5e1";
+                autoBtn.style.display = "none";
+                if (activeRole === "bdh") selectAssignCell("t1_bdh", "Trực BĐH");
+            } else {
+                p1.style.display = "none";
+                p2.style.display = "block";
+                b2.style.background = "#ffffff";
+                b2.style.color = "#0f172a";
+                b1.style.background = "transparent";
+                b1.style.color = "#cbd5e1";
+                autoBtn.style.display = "inline-block";
+                if (activeRole === "bdh") selectAssignCell("ns_1", "Ca A (17h - 21h)");
+            }
+            renderStaffChipsBar();
+        }
+
+        function updateStaffMath() {
+            var tot = parseInt(document.getElementById("inpTotalStaff").value, 10) || 0;
+            var lv = parseInt(document.getElementById("inpLeaveStaff").value, 10) || 0;
+            if (tot > 0) document.getElementById("inpPresentStaff").value = Math.max(0, tot - lv);
+            persistCurrentDay();
+        }
+
+        function updatePatientMath() {
+            var tot = parseInt(document.getElementById("inpTotalPatient").value, 10) || 0;
+            var cl = parseInt(document.getElementById("inpClinicPatient").value, 10) || 0;
+            if (tot > 0) document.getElementById("inpPresentPatient").value = Math.max(0, tot - cl);
+            persistCurrentDay();
+        }
+
+        function copyFromYesterday() {
+            if (activeRole !== "bdh") return;
+            var d = new Date(activeDateISO + "T00:00:00");
+            d.setDate(d.getDate() - 1);
+            var prevIso = ymdFromDate(d);
+            var raw = localStorage.getItem("bd_log_" + prevIso);
+            if (!raw) {
+                notify("Chưa có dữ liệu của ngày hôm qua");
+                return;
+            }
+            var prev = JSON.parse(raw);
+            var parts = activeDateISO.split("-");
+            currentDayData.assignments = JSON.parse(JSON.stringify(prev.assignments || {}));
+            currentDayData.customTitles = JSON.parse(JSON.stringify(prev.customTitles || {}));
+            currentDayData.totalStaff = prev.totalStaff || currentDayData.totalStaff;
+            currentDayData.totalPatient = prev.totalPatient || currentDayData.totalPatient;
+            currentDayData.t1Day = parts[2]; currentDayData.t1Month = parts[1]; currentDayData.t1Year = parts[0];
+            currentDayData.t2Day = parts[2]; currentDayData.t2Month = parts[1]; currentDayData.t2Year = parts[0];
+            persistCurrentDay();
+            hydrateFormFromData(activeDateISO, currentDayData);
+            notify("Đã chép phân công từ hôm qua");
+        }
+
+        function autoAssignNightShifts() {
+            if (activeRole !== "bdh") return;
+            if (staffRoster.length < 10) {
+                notify("Cần ít nhất 10 nhân viên");
+                return;
+            }
+            if (!currentDayData.assignments) currentDayData.assignments = {};
+            var shuffled = staffRoster.slice().sort(function() { return Math.random() - 0.5; });
+            NIGHT_ROWS.forEach(function(sh, i) {
+                currentDayData.assignments[sh.id] = [shuffled[i]];
+                updateAssignCellDisplay(sh.id);
+            });
+            renderStaffChipsBar();
+            persistCurrentDay();
+            notify("Đã tự chia 10 ca trực đêm");
+        }
+
+        function clearActiveBookPage() {
+            if (activeRole !== "bdh") return;
+            if (!currentDayData.assignments) currentDayData.assignments = {};
+            if (activeBookTab === 1) {
+                tab1CellOrder.forEach(function(id) { currentDayData.assignments[id] = []; });
+                document.getElementById("inpT1Note").value = "";
+            } else {
+                tab2CellOrder.forEach(function(id) { currentDayData.assignments[id] = []; });
+                currentDayData.shiftSigns = {};
+            }
+            persistCurrentDay();
+            hydrateFormFromData(activeDateISO, currentDayData);
+            notify("Đã xóa trắng trang hiện tại");
+        }
+
+        // ==================== LỊCH SỬ, NHÂN SỰ, PIN & GOOGLE SHEET ====================
+        function openHistoryDialog() {
+            renderHistoryItems();
+            openModal("historyDialogModal");
+        }
+
+        function renderHistoryItems() {
+            var box = document.getElementById("historyItemsContainer");
+            var q = (document.getElementById("historySearchBox").value || "").trim().toLowerCase();
+            box.innerHTML = "";
+            var dates = [];
+            for (var i = 0; i < localStorage.length; i++) {
+                var k = localStorage.key(i);
+                if (k && k.indexOf("bd_log_") === 0) {
+                    dates.push(k.replace("bd_log_", ""));
+                }
+            }
+            dates.sort(function(a, b) { return b.localeCompare(a); });
+
+            var shown = 0;
+            dates.forEach(function(iso) {
+                var raw = localStorage.getItem("bd_log_" + iso);
+                if (!raw) return;
+                var obj = JSON.parse(raw);
+                var p = iso.split("-");
+                var vn = p[2] + "/" + p[1] + "/" + p[0];
+                var bdhNames = ((obj.assignments && obj.assignments.t1_bdh) || []).join(", ");
+                var hay = (vn + " " + iso + " " + bdhNames + " " + JSON.stringify(obj.assignments || {})).toLowerCase();
+                if (q && hay.indexOf(q) === -1) return;
+
+                shown++;
+                var bdhOk = obj.approvals && obj.approvals.bdh;
+                var bgdOk = obj.approvals && obj.approvals.bgd;
+                var btn = document.createElement("button");
+                btn.type = "button";
+                btn.style.cssText = "width:100%;text-align:left;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;";
+                btn.innerHTML =
+                    '<div style="min-width:0;">' +
+                    '<div style="font-weight:700;font-size:13px;color:#0f172a;">Ngày ' + vn + '</div>' +
+                    '<div style="font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Trực BĐH: ' + (bdhNames || "Chưa phân công") + '</div>' +
+                    '</div>' +
+                    '<div style="display:flex;gap:4px;font-size:10px;font-weight:700;flex-shrink:0;">' +
+                    '<span style="padding:3px 7px;border-radius:6px;background:' + (bdhOk ? "#dbeafe;color:#1e40af" : "#f1f5f9;color:#64748b") + ';">' + (bdhOk ? "BĐH ✓" : "BĐH -") + '</span>' +
+                    '<span style="padding:3px 7px;border-radius:6px;background:' + (bgdOk ? "#ffe4e6;color:#9f1239" : "#f1f5f9;color:#64748b") + ';">' + (bgdOk ? "BGĐ ✓" : "BGĐ -") + '</span>' +
+                    '</div>';
+                btn.onclick = function() {
+                    selectDateISO(iso);
+                    closeModal("historyDialogModal");
+                    notify("Đang xem sổ ngày " + vn);
+                };
+                box.appendChild(btn);
+            });
+
+            if (shown === 0) {
+                box.innerHTML = '<div style="text-align:center;color:#64748b;font-size:12px;padding:24px 0;">Chưa có dữ liệu lịch sử phù hợp.</div>';
+            }
+        }
+
+        function openStaffListModal() {
+            renderStaffEditBox();
+            openModal("staffListModal");
+        }
+        function renderStaffEditBox() {
+            var box = document.getElementById("staffEditContainer");
+            document.getElementById("staffCountNum").textContent = staffRoster.length;
+            box.innerHTML = "";
+            staffRoster.forEach(function(name, idx) {
+                var row = document.createElement("div");
+                row.style.cssText = "display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #f1f5f9;font-size:12.5px;";
+                row.innerHTML = "<span><strong>" + (idx + 1) + ".</strong> " + name + "</span>" +
+                    '<button type="button" onclick="deleteStaffItem(' + idx + ')" style="background:#fff1f2;color:#e11d48;border:none;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;">Xóa</button>';
+                box.appendChild(row);
+            });
+        }
+        function addStaffItem() {
+            var inp = document.getElementById("newStaffInput");
+            var val = (inp.value || "").trim();
+            if (!val) return;
+            if (staffRoster.indexOf(val) >= 0) {
+                notify("Tên này đã có trong danh sách");
+                return;
+            }
+            staffRoster.push(val);
+            inp.value = "";
+            localStorage.setItem("bd_staff_roster", JSON.stringify(staffRoster));
+            if (typeof window.syncCloudSaveStaff === "function") window.syncCloudSaveStaff(staffRoster);
+            renderStaffEditBox();
+            renderStaffChipsBar();
+            notify("Đã thêm: " + val);
+        }
+        function deleteStaffItem(idx) {
+            staffRoster.splice(idx, 1);
+            localStorage.setItem("bd_staff_roster", JSON.stringify(staffRoster));
+            if (typeof window.syncCloudSaveStaff === "function") window.syncCloudSaveStaff(staffRoster);
+            renderStaffEditBox();
+            renderStaffChipsBar();
+        }
+        function resetStaff23() {
+            staffRoster = STAFF_23_DEFAULT.slice();
+            localStorage.setItem("bd_staff_roster", JSON.stringify(staffRoster));
+            if (typeof window.syncCloudSaveStaff === "function") window.syncCloudSaveStaff(staffRoster);
+            renderStaffEditBox();
+            renderStaffChipsBar();
+            notify("Đã khôi phục 23 nhân sự gốc");
+        }
+
+        function openPinSetupModal() {
+            document.getElementById("cfgPinBdh").value = localStorage.getItem("bd_pin_bdh") || "1234";
+            document.getElementById("cfgPinBgd").value = localStorage.getItem("bd_pin_bgd") || "8888";
+            openModal("pinSetupModal");
+        }
+        function savePinSetup() {
+            localStorage.setItem("bd_pin_bdh", (document.getElementById("cfgPinBdh").value || "").trim() || "1234");
+            localStorage.setItem("bd_pin_bgd", (document.getElementById("cfgPinBgd").value || "").trim() || "8888");
+            closeModal("pinSetupModal");
+            notify("Đã lưu mã PIN mới");
+        }
+
+        // ==================== ĐỒNG BỘ GOOGLE SHEETS ====================
+        function restorePreset27Nov() {
+            var iso = "2026-11-27";
+            var copy = JSON.parse(JSON.stringify(SHEET_DEFAULT_2026_11_27));
+            localStorage.setItem("bd_log_" + iso, JSON.stringify(copy));
+            selectDateISO(iso);
+            if (typeof window.syncCloudSaveDate === "function") window.syncCloudSaveDate(iso, copy);
+            closeModal("sheetModal");
+            notify("Đã nạp dữ liệu chuẩn Sheet 27/11/2026");
+        }
+
+        function copyTextFallback(str) {
+            var ta = document.createElement("textarea");
+            ta.value = str;
+            ta.style.cssText = "position:fixed;opacity:0;";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+        }
+
+        function copySheetTsv(tabNo) {
+            var p = activeDateISO.split("-");
+            var vnDate = p[2] + "/" + p[1] + "/" + p[0];
+            var assign = currentDayData.assignments || {};
+            var rows = [];
+
+            if (tabNo === 1) {
+                rows.push(["Ngày", "Mục", "Nội dung công việc", "Nhân sự thực hiện", "Trực BĐH", "BĐH Khu ký", "BGĐ duyệt"].join("\t"));
+                var bdhDuty = (assign.t1_bdh || []).join(", ");
+                var bdhSign = (currentDayData.approvals && currentDayData.approvals.bdh && currentDayData.approvals.bdh.name) || "";
+                var bgdSign = (currentDayData.approvals && currentDayData.approvals.bgd && currentDayData.approvals.bgd.name) || "";
+                WORK_ITEMS.forEach(function(item) {
+                    var title = item.isBlank ? ((currentDayData.customTitles && currentDayData.customTitles[item.num]) || "") : item.label;
+                    var staff = (assign["t1_item_" + item.num] || []).join(", ");
+                    if (title || staff) {
+                        rows.push([vnDate, item.num, title, staff, bdhDuty, bdhSign, bgdSign].join("\t"));
+                    }
+                });
+                copyTextFallback(rows.join("\n"));
+                notify("Đã chép bảng Phân công hàng ngày (dán vào Sheet)");
+            } else {
+                rows.push(["Ngày", "STT", "Ca trực", "Họ và Tên", "Ký Nhận", "Ký Giao", "Nghỉ trực"].join("\t"));
+                var offDuty = (assign.t2_offDuty || []).join(", ");
+                NIGHT_ROWS.forEach(function(sh) {
+                    var staff = (assign[sh.id] || []).join(", ");
+                    var s = (currentDayData.shiftSigns && currentDayData.shiftSigns[sh.id]) || {};
+                    var sIn = s.in ? (s.in.signer + " (" + s.in.hm + ")") : "";
+                    var sOut = s.out ? (s.out.signer + " (" + s.out.hm + ")") : "";
+                    rows.push([vnDate, sh.stt, sh.time, staff, sIn, sOut, offDuty].join("\t"));
+                });
+                copyTextFallback(rows.join("\n"));
+                notify("Đã chép bảng Lịch trực đêm (dán vào Sheet)");
+            }
+        }
+
+        function exportCsvFile() {
+            var p = activeDateISO.split("-");
+            var vnDate = p[2] + "/" + p[1] + "/" + p[0];
+            var assign = currentDayData.assignments || {};
+            var lines = [
+                ["TRUNG TAM BAO TRO XA HOI BINH DUC - KHU TAM THAN NANG"],
+                ["Ngay: " + vnDate, "Tong NV: " + (currentDayData.totalStaff || 25), "Hien cong tac: " + (currentDayData.presentStaff || 25), "Tong BN: " + (currentDayData.totalPatient || 257)],
+                [],
+                ["PHAN CONG CONG VIEC TRONG NGAY"],
+                ["STT", "Cong viec", "Nhan su thuc hien"]
+            ];
+            WORK_ITEMS.forEach(function(item) {
+                var title = item.isBlank ? ((currentDayData.customTitles && currentDayData.customTitles[item.num]) || "") : item.label;
+                var staff = (assign["t1_item_" + item.num] || []).join(", ");
+                lines.push([item.num, title, staff]);
+            });
+            lines.push([], ["LICH TRUC DEM"], ["STT", "Ca truc", "Ho va Ten", "Ky Nhan", "Ky Giao"]);
+            NIGHT_ROWS.forEach(function(sh) {
+                var staff = (assign[sh.id] || []).join(", ");
+                var s = (currentDayData.shiftSigns && currentDayData.shiftSigns[sh.id]) || {};
+                lines.push([sh.stt, sh.time, staff, s.in ? s.in.signer : "", s.out ? s.out.signer : ""]);
+            });
+            lines.push(["Nghi truc", (assign.t2_offDuty || []).join(", ")]);
+
+            var csv = "\uFEFF" + lines.map(function(r) {
+                return r.map(function(c) { return '"' + String(c || "").replace(/"/g, '""') + '"'; }).join(",");
+            }).join("\n");
+            var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = "So_Cong_Tac_Khu_TTN_" + activeDateISO + ".csv";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            notify("Đã tải file CSV chuẩn Google Sheet");
+        }
+
+        function toggleCodeGsBox() {
+            var box = document.getElementById("codeGsContainer");
+            box.style.display = (box.style.display === "none" || !box.style.display) ? "block" : "none";
+        }
+        function copyCodeGs() {
+            copyTextFallback(document.getElementById("codeGsText").value);
+            notify("Đã sao chép mã Code.gs");
+        }
+        function saveWebhookSetting() {
+            var u = (document.getElementById("webhookUrlField").value || "").trim();
+            if (u) {
+                localStorage.setItem("bd_sheet_webhook", u);
+                notify("Đã lưu link đồng bộ Google Sheet");
+            } else {
+                localStorage.removeItem("bd_sheet_webhook");
+                notify("Đã gỡ link đồng bộ");
+            }
+        }
+        function pushToGoogleSheet() {
+            var u = (document.getElementById("webhookUrlField").value || "").trim() || localStorage.getItem("bd_sheet_webhook");
+            if (!u) { notify("Vui lòng dán URL Web App Apps Script trước"); return; }
+            localStorage.setItem("bd_sheet_webhook", u);
+            fetch(u, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ dateISO: activeDateISO, data: currentDayData })
+            }).then(function() {
+                notify("Đã đẩy dữ liệu lên Google Sheet");
+            }).catch(function() {
+                notify("Không thể kết nối Google Sheet");
+            });
+        }
+        function pullFromGoogleSheet() {
+            var u = (document.getElementById("webhookUrlField").value || "").trim() || localStorage.getItem("bd_sheet_webhook");
+            if (!u) { notify("Vui lòng dán URL Web App Apps Script trước"); return; }
+            localStorage.setItem("bd_sheet_webhook", u);
+            fetch(u + "?dateISO=" + encodeURIComponent(activeDateISO))
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    if (res && res.ok && res.data) {
+                        localStorage.setItem("bd_log_" + activeDateISO, JSON.stringify(res.data));
+                        currentDayData = res.data;
+                        hydrateFormFromData(activeDateISO, currentDayData);
+                        notify("Đã tải dữ liệu từ Google Sheet về sổ");
+                    } else {
+                        notify("Google Sheet chưa có dữ liệu ngày này");
+                    }
+                })
+                .catch(function() { notify("Lỗi tải dữ liệu từ Google Sheet"); });
+        }
+
+        // ==================== KHỞI CHẠY NGAY LẬP TỨC ====================
+        (function initApp() {
+            buildDailyWorkRows();
+            buildNightShiftRows();
+            updateMemberBadgeLabel();
+
+            if (!localStorage.getItem("bd_log_2026-11-27")) {
+                localStorage.setItem("bd_log_2026-11-27", JSON.stringify(SHEET_DEFAULT_2026_11_27));
+            }
+            var hookSaved = localStorage.getItem("bd_sheet_webhook");
+            if (hookSaved) document.getElementById("webhookUrlField").value = hookSaved;
+
+            document.addEventListener("input", function(e) {
+                if (e.target && e.target.classList && e.target.classList.contains("bdh-field") && activeRole === "bdh") {
+                    persistCurrentDay();
+                }
+            });
+
+            selectDateISO(getTodayISO());
+            activateRole("member");
+            updateLiveClock();
+            setInterval(updateLiveClock, 1000);
+            document.addEventListener("visibilitychange", function() { if (!document.hidden) updateLiveClock(); });
+            window.addEventListener("focus", updateLiveClock);
+        })();
+    </script>
+
+    <!-- ==================== ĐỒNG BỘ ĐÁM MÂY TÙY CHỌN (KHÔNG CHẶN GIAO DIỆN) ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        var db = null;
+        var userObj = null;
+        var unsubDate = null;
+        var isApplyingRemote = false;
+        var appId = typeof __app_id !== "undefined" ? __app_id : "binhduc-tamthannang";
+
+        async function bootCloudSync() {
+            try {
+                if (typeof __firebase_config === "undefined" || !__firebase_config) return;
+                var cfg = JSON.parse(__firebase_config);
+                var app = initializeApp(cfg);
+                var auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, function(u) {
+                    userObj = u;
+                    if (u) {
+                        if (window.activeDateISO) window.syncCloudListenDate(window.activeDateISO);
+                        var col = collection(db, "artifacts", appId, "public", "data", "daily_logs");
+                        onSnapshot(col, function(snap) {
+                            snap.forEach(function(d) {
+                                if (/^\d{4}-\d{2}-\d{2}$/.test(d.id)) {
+                                    localStorage.setItem("bd_log_" + d.id, JSON.stringify(d.data()));
+                                }
+                            });
+                        }, function() {});
+                    }
+                });
+            } catch (_) {}
+        }
+
+        window.syncCloudListenDate = function(iso) {
+            if (!db || !userObj || !iso) return;
+            if (unsubDate) unsubDate();
+            var ref = doc(db, "artifacts", appId, "public", "data", "daily_logs", iso);
+            unsubDate = onSnapshot(ref, function(snap) {
+                if (snap.exists()) {
+                    isApplyingRemote = true;
+                    var remoteData = snap.data();
+                    localStorage.setItem("bd_log_" + iso, JSON.stringify(remoteData));
+                    if (iso === window.activeDateISO) {
+                        window.currentDayData = remoteData;
+                        window.hydrateFormFromData(iso, remoteData);
+                    }
+                    isApplyingRemote = false;
+                }
+            }, function() {});
+        };
+
+        window.syncCloudSaveDate = async function(iso, data) {
+            if (!db || !userObj || isApplyingRemote) return;
+            try {
+                var ref = doc(db, "artifacts", appId, "public", "data", "daily_logs", iso);
+                await setDoc(ref, Object.assign({}, data, { _ts: Date.now() }), { merge: true });
+            } catch (_) {}
+        };
+
+        window.syncCloudSaveStaff = async function(list) {
+            if (!db || !userObj) return;
+            try {
+                var ref = doc(db, "artifacts", appId, "public", "data", "settings", "staff_roster");
+                await setDoc(ref, { list: list, _ts: Date.now() }, { merge: true });
+            } catch (_) {}
+        };
+
+        bootCloudSync();
+    </script>
+</body>
+</html>
